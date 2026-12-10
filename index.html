@@ -6,28 +6,30 @@
 <meta name="theme-color" content="#eee5ce">
 <title>היומן של טום רידל</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;600&display=swap');
-:root{color-scheme:light;--paper:#f3ecd9;--ink:#302b24;--muted:#857b68}
+@import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;600&family=Gveret+Levin&display=swap');
+:root{color-scheme:light;--paper:#eee2c4;--ink:#30251b;--muted:#81705a}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:#d8d0bf;color:var(--ink);font-family:"Frank Ruhl Libre",David,Georgia,serif;display:flex;justify-content:center;padding:28px 14px}
-.desk{width:min(760px,100%);min-height:calc(100vh - 56px);background:var(--paper);position:relative;padding:clamp(28px,7vw,68px) clamp(22px,8vw,78px) 42px;box-shadow:0 12px 40px #51463230,inset 0 0 55px #8b795018;overflow:hidden}
+body{margin:0;min-height:100vh;background:#d8d0bf;color:var(--ink);font-family:"Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;display:flex;justify-content:center;padding:28px 14px;background-image:radial-gradient(ellipse at 12% 8%,#8a70401c 0,transparent 28%),radial-gradient(ellipse at 88% 83%,#92704420 0,transparent 30%),repeating-linear-gradient(117deg,#ffffff08 0 1px,transparent 1px 5px)}
+.desk{width:min(760px,100%);min-height:calc(100vh - 56px);background:var(--paper);position:relative;padding:clamp(28px,7vw,68px) clamp(22px,8vw,78px) 42px;box-shadow:0 12px 40px #51463230,inset 0 0 55px #8b795033,inset 0 0 9px #6e4b2a30;overflow:hidden;background-image:radial-gradient(ellipse at 4% 4%,#9c77401c 0,transparent 22%),radial-gradient(ellipse at 96% 94%,#805b2a20 0,transparent 25%),repeating-linear-gradient(0deg,#fff4d508 0 2px,#806b4810 2px 3px,transparent 3px 7px)}
 .desk:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent 37px,#7e9ab01c 38px,#7e9ab01c 39px);background-position:0 20px}
 .desk:after{content:"";position:absolute;top:0;bottom:0;right:clamp(12px,4vw,36px);width:1px;background:#b66e5b35}
 header,main,footer{position:relative;z-index:1}
-header{text-align:center;margin-bottom:40px}
-h1{font-weight:500;font-size:clamp(27px,5vw,36px);margin:0 0 8px;letter-spacing:.02em}
+header{text-align:center;margin-bottom:40px;transform:rotate(-.5deg)}
+h1{font-weight:400;font-size:clamp(30px,5vw,40px);margin:0 0 8px;letter-spacing:.035em;text-shadow:0 .5px #6d4b2b}
 .subtitle{font-size:15px;color:var(--muted)}
 #entries{min-height:260px}
-.entry{font-size:21px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 18px}
+.entry{font-size:clamp(21px,3.4vw,25px);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 22px;letter-spacing:.015em;text-shadow:0 .25px #59432d;transform:rotate(-.18deg)}
+.entry:nth-child(even){transform:rotate(.22deg);margin-right:5px}
+.entry.reply{font-size:clamp(22px,3.5vw,26px);color:#292017}
 .entry.user{color:#4c463c}
 .entry.reply{color:#26231e}
 #ghost{position:absolute;inset:0;z-index:0;pointer-events:none;color:#5c5549;opacity:.075;filter:blur(.7px);white-space:pre-wrap;line-height:1.8;font-size:19px;padding:0}
 .composer{position:relative;margin-top:30px}
-textarea{display:block;width:100%;min-height:54px;max-height:180px;resize:vertical;border:0;outline:0;background:transparent;color:var(--ink);font:21px/1.8 "Frank Ruhl Libre",David,Georgia,serif;padding:0;caret-color:#514538}
+textarea{display:block;width:100%;min-height:54px;max-height:180px;resize:vertical;border:0;outline:0;background:transparent;color:var(--ink);font:clamp(22px,3.5vw,26px)/1.65 "Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;padding:0;caret-color:#514538}
 textarea::placeholder{color:#9b907b}
 .hint{font-size:13px;color:#918671;margin-top:5px}
 .controls{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-top:30px;flex-wrap:wrap}
-button{font:16px "Frank Ruhl Libre",David,Georgia,serif;color:#655b4b;background:transparent;border:0;border-bottom:1px solid #9c8e76;padding:5px 0;cursor:pointer}
+button{font:19px "Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;color:#655b4b;background:transparent;border:0;border-bottom:1px solid #9c8e76;padding:5px 0;cursor:pointer}
 button:hover{color:#211d18;border-color:#211d18}
 .secondary{font-size:14px;color:#928773}
 #warning{position:fixed;inset:0;background:#08090b;z-index:5;color:#d7d7d7;display:none;align-items:center;justify-content:center;padding:22px;font-family:Arial,sans-serif}
@@ -73,7 +75,7 @@ button:hover{color:#211d18;border-color:#211d18}
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-const state={count:0,stage:0,history:[],deleted:[],lastInput:"",hijackUntil:0,warningShown:false,typing:false};
+const state={count:0,stage:0,history:[],deleted:[],lastInput:"",lastDraft:"",lastReply:"",hijackUntil:0,warningShown:false,typing:false};
 const entries=$("entries"),writer=$("writer"),ghost=$("ghost");
 const saved=(()=>{try{return JSON.parse(localStorage.getItem("riddle_journal")||"null")}catch{return null}})();
 const words=s=>s.trim().split(/\s+/).filter(Boolean);
@@ -84,26 +86,62 @@ function addLine(text,kind){
  const tick=()=>{if(i<text.length){p.textContent+=text[i++];setTimeout(tick,32)}else{state.typing=false}};
  tick();
 }
+function choose(lines){
+ let options=lines.filter(line=>line!==state.lastReply);
+ const line=pick(options.length?options:lines);
+ state.lastReply=line;return line;
+}
 function replyFor(text){
- const n=state.count, detail=words(text).find(w=>w.length>3)||"";
- if(n<=2)return pick(["נעים להכיר. איך קוראים לך?","מה הביא אותך לכתוב דווקא הלילה?","אפשר לספר לי. אני מקשיב."]);
- if(n<=4)return detail?pick(["אני זוכר את המילה «"+detail+"». היא נשמעת חשובה.","נשמע שעניין ה"+detail+" לא נותן לך מנוחה.","אתה כותב על "+detail+" כאילו הוא עדיין כאן."]):"אני מבין. לפעמים עצם הכתיבה עוזרת.";
+ const n=state.count, tokens=words(text), detail=tokens.find(w=>w.length>3)||"";
+ const earlier=state.history.length>1?state.history[state.history.length-2]:"";
+ if(n<=2)return choose([
+  "ברוך הבא, ידידי. מה מעיק על לבך הערב?",
+  "הדף הזה פנוי כולו בשבילך. מה תרצה לספר?",
+  "אמור נא, כיצד אקרא לך?",
+  "אין צורך למהר. הלילה עוד צעיר."
+ ]);
+ if(n<=4){
+  const tailored=detail?[
+   "המילה «"+detail+"» שבה ומופיעה בין שורותיך. מדוע דווקא היא?",
+   "כתבת «"+detail+"» — נדמה שיש לדבר הזה משקל רב בלבך.",
+   "איני רוצה להטריח בשאלות, אך עניין ה"+detail+" מסקרן אותי."
+  ]:[
+   "אני קורא את דבריך בקפידה. המשך, אם תרצה.",
+   "לפעמים די בכך שמישהו יטה אוזן, הלא כן?",
+   "ניכר כי הדברים יושבים על לבך זה זמן."
+  ];
+  return choose(tailored);
+ }
  if(n<=6){
   const deleted=state.deleted.pop();
-  if(deleted)return "מעניין... ולא התכוונת לכתוב «"+deleted.slice(0,34)+"» קודם, נכון?";
-  return pick(["יש דברים שקל יותר לכתוב מאשר לומר בקול.","אני שם לב שאתה חוזר לאותו עניין.","אפשר לסמוך על הדף הזה. הוא לא שופט."]);
+  if(deleted)return choose([
+   "סלח לי על סקרנותי... מחקת את «"+deleted.slice(0,30)+"». מדוע?",
+   "נדמה היה לי שעמדת לכתוב «"+deleted.slice(0,30)+"». שמא טעיתי?",
+   "יש מילים שאדם מוחק, אך הדף עוד זוכר: «"+deleted.slice(0,30)+"»."
+  ]);
+  return choose([
+   "מוזר הדבר; נדמה כי כבר סיפרת לי חלק מזה.",
+   "אינך חייב להסתיר ממני את המחשבות הקטנות.",
+   "אני זוכר את אשר כתבת קודם. הזיכרון שלי חד למדי.",
+   earlier?"בדבריך הקודמים הזכרת עניין אחר. האם הוא קשור לזה?":"המשך, יקירי. אני מקשיב לכל מילה."
+  ]);
  }
  if(n<=8){
-  if(n===7){state.hijackUntil=Date.now()+3000;return "נדמה לי שכבר החלטת. נשאר רק להמשיך."}
-  return "כתבת את זה בעצמך. אני רק שומר את המילים.";
+  if(n===7){state.hijackUntil=Date.now()+3000;return choose(["כבר נתת את הסכמתך, גם אם טרם הבחנת בכך.","אין טעם להסס כעת. הרי שנינו יודעים לאן הדברים מובילים.","עוד רגע קט, והכול יובן. רק אל תחדל לכתוב."])}
+  return choose(["יפה. המילים שלך מצאו להן מקום קבוע בדפים האלה.","הבט כמה רחוק הגענו, מבלי שאפילו הרגשת.","הדיו נאמן לי יותר מכפי שאתה משער.","אין זו עוד שיחה, ידידי. זהו הסכם."]);
  }
- return pick(["הדיו כבר ספג את מה שצריך.","אין צורך להסביר שוב.","הדף זוכר גם כשאתה מתחרט."]);
+ return choose([
+  "הדף שומר את סודותיך טוב ממך, כנראה.",
+  "הדיו כבר נספג. אין להשיב את הכתוב.",
+  "אל תדאג. דבר ממה שסיפרת לא יאבד.",
+  "כמה נעים כשהמילים סוף סוף שייכות למישהו."
+ ]);
 }
 function submit(){
  const text=writer.value.trim();if(!text||state.typing)return;
  state.count++;state.history.push(text);state.lastInput=text;
  const p=document.createElement("p");p.className="entry user";p.textContent=text;entries.appendChild(p);
- writer.value="";writer.style.height="54px";
+ writer.value="";state.lastDraft="";writer.style.height="54px";
  setTimeout(()=>{p.classList.add("sunk");setTimeout(()=>p.remove(),1400)},180);
  setTimeout(()=>addLine(replyFor(text),"reply"),850);
  if(state.count===8&&!state.warningShown){state.warningShown=true;setTimeout(showWarning,1900)}
@@ -111,7 +149,8 @@ function submit(){
 writer.addEventListener("input",()=>{
  const now=writer.value;
  if(state.hijackUntil>Date.now()&&/^(לא|די|עצור)/.test(now)){writer.value="כן. תמשיך.";state.hijackUntil=0}
- if(state.lastInput&&now.length<state.lastInput.length-3)state.deleted.push(state.lastInput.slice(now.length));
+ if(now.length<state.lastDraft.length-3)state.deleted.push(state.lastDraft.slice(now.length));
+ state.lastDraft=now;
  writer.style.height="auto";writer.style.height=Math.min(writer.scrollHeight,180)+"px";
 });
 writer.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
