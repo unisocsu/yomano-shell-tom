@@ -24,12 +24,12 @@ h1{font-weight:400;font-size:clamp(30px,5vw,40px);margin:0 0 8px;letter-spacing:
 .entry.user{color:#4c463c}
 .entry.reply{color:#26231e}
 #ghost{position:absolute;inset:0;z-index:0;pointer-events:none;color:#5c5549;opacity:.075;filter:blur(.7px);white-space:pre-wrap;line-height:1.8;font-size:19px;padding:0}
-.composer{position:relative;margin-top:30px;min-height:90px;cursor:text}
-.keyboard-capture{position:absolute;inset:0;width:100%;height:100%;min-height:90px;opacity:0;resize:none;border:0;outline:0;pointer-events:none;color:transparent;background:transparent;font-size:16px;z-index:0}
-.draft{min-height:42px;white-space:pre-wrap;overflow-wrap:anywhere}
-.draft.placeholder{color:#9b907b;opacity:.8}
-.hint{position:relative;z-index:1;pointer-events:none}
-.hint{font-size:13px;color:#918671;margin-top:5px}
+.composer{position:static;min-height:0;margin:0}
+.draft{position:absolute;z-index:2;min-width:100px;max-width:min(78%,560px);min-height:34px;white-space:pre-wrap;overflow-wrap:anywhere;outline:none;cursor:text}
+.draft:empty:before{content:attr(data-placeholder);color:#9b907b;opacity:.8}
+.draft del,.floating del{ text-decoration:line-through;text-decoration-thickness:2px;color:#8b392f;opacity:.9 }
+.floating{position:absolute;z-index:2;max-width:min(78%,560px);pointer-events:none}
+.hint{display:none}
 .controls{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-top:30px;flex-wrap:wrap}
 button{font:19px "Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;color:#655b4b;background:transparent;border:0;border-bottom:1px solid #9c8e76;padding:5px 0;cursor:pointer}
 button:hover{color:#211d18;border-color:#211d18}
@@ -56,9 +56,8 @@ button:hover{color:#211d18;border-color:#211d18}
 <main>
 <section id="entries" aria-live="polite"></section>
 <div class="composer">
-<div id="draft" class="entry user draft placeholder" aria-live="off">הנח את הסמן בכל מקום בדף והתחל לכתוב…</div>
-<textarea id="writer" class="keyboard-capture" rows="1" aria-label="הקלדה ביומן" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
-<div class="hint">הדף כולו מקשיב למקשים · Enter לשליחה · Shift+Enter לשורה חדשה</div>
+<div id="draft" class="entry user draft" contenteditable="true" role="textbox" aria-label="כתיבה ביומן" aria-multiline="true" data-placeholder="הנח את הסמן במקום כלשהו בדף והתחל לכתוב…"></div>
+<div class="hint">לחץ במקום שבו תרצה לכתוב · Enter לשליחה · Shift+Enter לשורה חדשה</div>
 </div>
 </main>
 <footer class="controls">
@@ -142,33 +141,60 @@ function replyFor(text){
   "כמה נעים כשהמילים סוף סוף שייכות למישהו."
  ]);
 }
+function placeDraft(x,y){
+ const r=desk.getBoundingClientRect();
+ const right=Math.max(12,Math.min(r.width-110,r.right-x));
+ const top=Math.max(92,Math.min(r.height-65,y-r.top));
+ draft.style.right=right+"px";draft.style.top=top+"px";
+}
 function submit(){
- const text=writer.value.trim();if(!text||state.typing)return;
+ const text=draft.innerText.trim();if(!text||state.typing)return;
  state.count++;state.history.push(text);state.lastInput=text;
- const p=document.createElement("p");p.className="entry user";p.textContent=text;entries.appendChild(p);
- writer.value="";state.lastDraft="";draft.textContent="";draft.classList.add("placeholder");draft.textContent="הנח את הסמן בכל מקום בדף והתחל לכתוב…";
+ const p=document.createElement("p");p.className="entry user floating";
+ p.innerHTML=draft.innerHTML;p.style.right=draft.style.right;p.style.top=draft.style.top;
+ desk.appendChild(p);
+ draft.innerHTML="";draft.focus();
  setTimeout(()=>{p.classList.add("sunk");setTimeout(()=>p.remove(),1400)},180);
  setTimeout(()=>addLine(replyFor(text),"reply"),850);
  if(state.count===8&&!state.warningShown){state.warningShown=true;setTimeout(showWarning,1900)}
 }
-writer.addEventListener("input",()=>{
- let now=writer.value;
- if(state.hijackUntil>Date.now()&&/^(לא|די|עצור)/.test(now)){now="כן. תמשיך.";writer.value=now;state.hijackUntil=0}
- if(now.length<state.lastDraft.length-3)state.deleted.push(state.lastDraft.slice(now.length));
- state.lastDraft=now;
- draft.classList.remove("placeholder");
- draft.textContent=now||"";
+function markDeletion(e){
+ if(e.inputType!=="deleteContentBackward"&&e.inputType!=="deleteContentForward"&&e.inputType!=="deleteByCut")return;
+ const sel=window.getSelection();if(!sel||!sel.rangeCount)return;
+ const range=sel.getRangeAt(0);
+ if(range.collapsed){
+  const node=range.startContainer,offset=range.startOffset;
+  if(node.nodeType!==Node.TEXT_NODE)return;
+  if(e.inputType==="deleteContentBackward"&&offset>0)range.setStart(node,offset-1);
+  else if(e.inputType==="deleteContentForward"&&offset<node.length)range.setEnd(node,offset+1);
+  else return;
+ }
+ e.preventDefault();
+ const deleted=range.extractContents();
+ const mark=document.createElement("del");mark.appendChild(deleted);
+ range.insertNode(mark);
+ const after=document.createRange();after.setStartAfter(mark);after.collapse(true);
+ sel.removeAllRanges();sel.addRange(after);
+ state.deleted.push(mark.textContent||"");
+}
+draft.addEventListener("beforeinput",markDeletion);
+draft.addEventListener("input",()=>{
+ if(state.hijackUntil>Date.now()&&/^(לא|די|עצור)/.test(draft.innerText.trim())){
+  draft.textContent="כן. תמשיך.";state.hijackUntil=0;
+ }
 });
-writer.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
+draft.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
 desk.addEventListener("click",e=>{
  if(e.target.closest("button"))return;
- writer.focus({preventScroll:true});
+ if(e.target===draft||draft.contains(e.target))return;
+ placeDraft(e.clientX,e.clientY);
+ draft.focus({preventScroll:true});
 });
 document.addEventListener("keydown",e=>{
- if(e.target===writer||e.target.closest("button")||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.target===draft||e.target.closest("button")||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit();return}
  if(e.key.length===1||e.key==="Backspace"||e.key==="Delete"){
-  writer.focus({preventScroll:true});
+  draft.focus({preventScroll:true});
  }
 });
 function showWarning(){
@@ -178,7 +204,7 @@ function showWarning(){
 }
 $("closeWarning").addEventListener("click",()=>$("warning").style.display="none");
 $("clearPage").addEventListener("click",()=>{
- ghost.textContent=Array.from(entries.querySelectorAll(".entry")).map(x=>x.textContent).join("\n");
+ ghost.textContent=Array.from(desk.querySelectorAll(".floating,.entry")).map(x=>x.textContent).join("\n");desk.querySelectorAll(".floating").forEach(x=>x.remove());
  ghost.style.opacity=".075";entries.innerHTML="";
 });
 $("closeBook").addEventListener("click",()=>{
