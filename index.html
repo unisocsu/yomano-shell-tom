@@ -47,10 +47,15 @@ button:hover{color:#211d18;border-color:#211d18}
 .assemble-letter{display:inline-block;direction:rtl;unicode-bidi:isolate;white-space:pre;opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);animation:assembleIn 1.15s cubic-bezier(.18,.82,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
 @keyframes scatterOut{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}18%{opacity:1}78%{opacity:.95}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.65);opacity:0}}
 @keyframes assembleIn{0%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);filter:blur(3px)}65%{opacity:1}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:blur(0)}}
-.vanish{animation:fadeInk 1.5s ease forwards}
-@keyframes fadeInk{to{opacity:0;filter:blur(4px);transform:translateY(8px)}}
+.vanish{animation:fadeInk 2.15s ease-in forwards;transform-origin:center}
+@keyframes fadeInk{
+ 0%{opacity:1;filter:blur(0);color:#21180f;text-shadow:0 0 1px #21180f}
+ 22%{opacity:1;filter:blur(.35px);color:#352619;text-shadow:0 0 2px #5a4028,0 0 5px #8a6c4638}
+ 58%{opacity:.72;filter:blur(1.8px);color:#695a46;text-shadow:0 0 5px #8b765533,0 0 11px #9a856044;letter-spacing:.012em}
+ 100%{opacity:0;filter:blur(7px);color:#887b65;text-shadow:0 0 12px #a18b6944;transform:translateY(3px) scale(.985)}
+}
 @keyframes sink{to{opacity:0;filter:blur(5px);transform:translateY(22px)}}
-#inkCursor{position:fixed;z-index:20;left:0;top:0;width:66px;height:66px;pointer-events:none;opacity:0;transform-origin:8px 57px;transition:opacity .12s ease,filter .15s ease;mix-blend-mode:multiply;filter:drop-shadow(1px 2px 1px #5a422833)}
+#inkCursor{position:fixed;z-index:20;left:0;top:0;width:66px;height:66px;pointer-events:none;opacity:0;transform-origin:8px 57px;transition:left .055s linear,top .055s linear,opacity .12s ease,filter .15s ease,transform .055s linear;mix-blend-mode:multiply;filter:drop-shadow(1px 2px 1px #5a422833)}
 #inkCursor svg{display:block;width:100%;height:100%;overflow:visible}
 #inkCursor.visible{opacity:1}
 #inkCursor.pressed{transform:rotate(-9deg) scale(.9);filter:drop-shadow(0 2px 2px #8b392f55)}
@@ -91,7 +96,7 @@ button:hover{color:#211d18;border-color:#211d18}
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-const state={count:0,stage:0,history:[],deleted:[],lastInput:"",lastDraft:"",lastReply:"",hijackUntil:0,warningShown:false,typing:false};
+const state={count:0,stage:0,history:[],deleted:[],lastInput:"",lastDraft:"",lastReply:"",hijackUntil:0,warningShown:false,typing:false,pendingChar:"",traceTimer:0};
 const entries=$("entries"),writer=$("writer"),ghost=$("ghost"),draft=$("draft"),desk=document.querySelector(".desk"),inkCursor=$("inkCursor");
 const saved=(()=>{try{return JSON.parse(localStorage.getItem("riddle_journal")||"null")}catch{return null}})();
 const words=s=>s.trim().split(/\s+/).filter(Boolean);
@@ -251,7 +256,58 @@ draft.addEventListener("keydown",e=>{
  }
 });
 
+function traceGlyph(ch){
+ if(!ch||!inkCursor)return;
+ const glyphs={
+  "א":[[0,0],[5,-5],[11,-13],[17,-7],[23,0],[14,1],[7,5],[2,11]],
+  "ב":[[0,0],[15,0],[23,0],[23,9],[23,17],[12,17],[0,17]],
+  "ג":[[0,0],[13,0],[19,5],[13,12],[8,19]],
+  "ד":[[0,0],[17,0],[17,8],[17,17]],
+  "ה":[[0,0],[17,0],[17,8],[17,17],[7,17],[0,17]],
+  "ו":[[0,0],[0,9],[0,18]],
+  "ז":[[0,0],[16,0],[9,8],[9,18]],
+  "ח":[[0,0],[0,17],[15,17],[15,0],[23,0]],
+  "ט":[[0,0],[18,0],[18,17],[9,17],[2,10],[2,4],[9,0]],
+  "י":[[0,0],[0,7],[4,9]],
+  "כ":[[0,0],[15,0],[15,8],[8,17],[0,17]],
+  "ל":[[0,17],[7,8],[13,0],[18,-7]],
+  "מ":[[0,0],[0,17],[17,17],[17,0],[24,0]],
+  "נ":[[0,0],[0,17],[15,17]],
+  "ס":[[0,0],[17,0],[22,8],[17,17],[0,17],[0,0]],
+  "ע":[[0,0],[8,8],[16,0],[16,17]],
+  "פ":[[0,0],[17,0],[17,9],[8,9],[8,17]],
+  "צ":[[0,0],[12,0],[12,14],[4,19]],
+  "ק":[[0,0],[16,0],[16,17],[7,17],[7,22]],
+  "ר":[[0,0],[16,0],[16,17]],
+  "ש":[[0,17],[5,0],[11,17],[17,0],[23,17]],
+  "ת":[[0,0],[17,0],[17,17],[0,17]],
+  " ": [[0,0],[2,0]]
+ };
+ const points=glyphs[ch]||[[0,0],[5,-5],[12,0],[8,8],[2,12]];
+ const sel=window.getSelection();let x=parseFloat(inkCursor.style.left)+7,y=parseFloat(inkCursor.style.top)+57;
+ if(sel&&sel.rangeCount){const rect=sel.getRangeAt(0).getBoundingClientRect();if(rect&&Number.isFinite(rect.left)){x=rect.left;y=rect.bottom||rect.top+18}}
+ inkCursor.classList.add("visible");
+ const start=points[0],originX=x,originY=y;
+ clearTimeout(state.traceTimer);
+ points.forEach((pt,i)=>{
+  setTimeout(()=>{
+   const dx=pt[0]-start[0],dy=pt[1]-start[1];
+   inkCursor.style.left=(originX-7+dx)+"px";
+   inkCursor.style.top=(originY-57+dy)+"px";
+   const next=points[Math.min(i+1,points.length-1)];
+   const angle=Math.atan2(next[1]-pt[1],next[0]-pt[0])*180/Math.PI;
+   inkCursor.style.transform="rotate("+Math.max(-22,Math.min(22,angle/5))+"deg)";
+  },i*34);
+ });
+ state.traceTimer=setTimeout(()=>{
+  inkCursor.style.left=(originX-7)+"px";inkCursor.style.top=(originY-57)+"px";inkCursor.style.transform="";
+ },points.length*34+20);
+}
+draft.addEventListener("beforeinput",e=>{
+ if(e.inputType==="insertText"&&e.data)state.pendingChar=e.data.slice(-1);
+});
 draft.addEventListener("input",()=>{
+ if(state.pendingChar){traceGlyph(state.pendingChar);state.pendingChar="";}
  if(state.hijackUntil>Date.now()&&/^(לא|די|עצור)/.test(draft.innerText.trim())){
   draft.textContent="כן. תמשיך.";state.hijackUntil=0;
  }
