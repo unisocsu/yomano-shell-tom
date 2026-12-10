@@ -44,7 +44,7 @@ button:hover{color:#211d18;border-color:#211d18}
 @keyframes blot{from{opacity:0;transform:scale(.15)}to{opacity:1;transform:scale(1.5)}}
 .sunk{animation:sink 1.3s ease forwards}
 .scatter-letter{display:inline-block;white-space:pre;animation:scatterOut 1.05s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
-.assemble-letter{display:inline-block;white-space:pre;opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);animation:assembleIn 1.15s cubic-bezier(.18,.82,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
+.assemble-letter{display:inline-block;direction:rtl;unicode-bidi:isolate;white-space:pre;opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);animation:assembleIn 1.15s cubic-bezier(.18,.82,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
 @keyframes scatterOut{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.65);opacity:0}}
 @keyframes assembleIn{0%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);filter:blur(3px)}65%{opacity:1}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:blur(0)}}
 .vanish{animation:fadeInk 1.5s ease forwards}
@@ -92,9 +92,9 @@ function addLine(text,kind){
  const p=document.createElement("p");p.className="entry "+kind;entries.appendChild(p);
  state.typing=true;
  if(kind==="reply"){
-  p.style.direction="rtl";p.style.unicodeBidi="plaintext";
+  p.dir="rtl";p.style.direction="rtl";p.style.unicodeBidi="isolate";
   [...text].forEach((ch,i)=>{
-   const span=document.createElement("span");span.className="assemble-letter";span.textContent=ch;
+   const span=document.createElement("span");span.className="assemble-letter";span.textContent=ch;span.dir="rtl";
    span.style.setProperty("--sx",(Math.random()*440-220).toFixed(0)+"px");
    span.style.setProperty("--sy",(Math.random()*300-150).toFixed(0)+"px");
    span.style.setProperty("--turn",(Math.random()*150-75).toFixed(0)+"deg");
