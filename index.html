@@ -160,23 +160,33 @@ function submit(){
  if(state.count===8&&!state.warningShown){state.warningShown=true;setTimeout(showWarning,1900)}
 }
 function markDeletion(e){
- if(e.inputType!=="deleteContentBackward"&&e.inputType!=="deleteContentForward"&&e.inputType!=="deleteByCut")return;
+ if(!["deleteContentBackward","deleteContentForward","deleteByCut"].includes(e.inputType))return;
  const sel=window.getSelection();if(!sel||!sel.rangeCount)return;
- const range=sel.getRangeAt(0);
+ const current=sel.getRangeAt(0);
+ let range=current.cloneRange();
  if(range.collapsed){
-  const node=range.startContainer,offset=range.startOffset;
-  if(node.nodeType!==Node.TEXT_NODE)return;
-  if(e.inputType==="deleteContentBackward"&&offset>0)range.setStart(node,offset-1);
-  else if(e.inputType==="deleteContentForward"&&offset<node.length)range.setEnd(node,offset+1);
-  else return;
+  const prefix=document.createRange();prefix.selectNodeContents(draft);
+  try{prefix.setEnd(current.startContainer,current.startOffset)}catch{return}
+  const caretIndex=prefix.toString().length;
+  const walker=document.createTreeWalker(draft,NodeFilter.SHOW_TEXT);
+  const nodes=[];let node,total=0;
+  while((node=walker.nextNode())){nodes.push({node,start:total,end:total+node.length});total+=node.length}
+  const target=e.inputType==="deleteContentBackward"?caretIndex-1:caretIndex;
+  if(target<0||target>=total){e.preventDefault();return}
+  const hit=nodes.find(item=>target>=item.start&&target<item.end);
+  if(!hit){e.preventDefault();return}
+  const offset=target-hit.start;
+  range=document.createRange();range.setStart(hit.node,offset);range.setEnd(hit.node,offset+1);
  }
+ const deletedText=range.toString();
+ if(!deletedText){e.preventDefault();return}
  e.preventDefault();
  const deleted=range.extractContents();
  const mark=document.createElement("del");mark.appendChild(deleted);
  range.insertNode(mark);
  const after=document.createRange();after.setStartAfter(mark);after.collapse(true);
  sel.removeAllRanges();sel.addRange(after);
- state.deleted.push(mark.textContent||"");
+ state.deleted.push(deletedText);
 }
 draft.addEventListener("beforeinput",markDeletion);
 draft.addEventListener("input",()=>{
