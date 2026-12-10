@@ -31,6 +31,15 @@ h1{font-weight:400;font-size:clamp(30px,5vw,40px);margin:0 0 8px;letter-spacing:
 .floating{position:absolute;z-index:2;max-width:min(78%,560px);pointer-events:none}
 .hint{display:none}
 .controls{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-top:30px;flex-wrap:wrap}
+#aiSettings{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:18px;background:#17130f99;backdrop-filter:blur(3px)}
+.ai-panel{width:min(460px,100%);background:#eee2c4;border:1px solid #8b7658;padding:24px;box-shadow:0 15px 55px #0006;color:#30251b}
+.ai-panel h2{font-size:25px;font-weight:400;margin:0 0 12px}
+.ai-panel p{font-size:15px;line-height:1.65;color:#665943}
+.ai-panel label{display:block;margin:18px 0 7px}
+.ai-panel input{width:100%;padding:12px;border:1px solid #9a896d;background:#f8f0dc;color:#30251b;font:16px Arial,sans-serif;direction:ltr}
+.ai-actions{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.ai-status{font-size:13px;color:#786b55;min-height:20px}
+.ai-panel a{color:#755638}
 button{cursor:pointer;font:19px "Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;color:#655b4b;background:transparent;border:0;border-bottom:1px solid #9c8e76;padding:5px 0;cursor:pointer}
 button:hover{color:#211d18;border-color:#211d18}
 .secondary{font-size:14px;color:#928773}
@@ -78,7 +87,7 @@ button:hover{color:#211d18;border-color:#211d18}
 </main>
 <footer class="controls">
 <div><button id="clearPage" class="secondary">נקה דף</button></div>
-<div><button id="closeBook">סגור יומן</button></div>
+<div><button id="aiSettingsButton" class="secondary">הגדרות Gemini</button> <button id="closeBook">סגור יומן</button></div>
 </footer>
 </div>
 <div id="warning" role="dialog" aria-modal="true">
@@ -90,13 +99,28 @@ button:hover{color:#211d18;border-color:#211d18}
 <button id="closeWarning">הבנתי</button>
 </div>
 </div>
+<div id="aiSettings" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+ <div class="ai-panel">
+  <h2 id="aiTitle">הקול שמאחורי היומן</h2>
+  <p>הוסף מפתח Gemini כדי שטום יוכל לענות באופן חופשי ולהתייחס למה שאתה כותב, במקום להשתמש בתשובות הקבועות.</p>
+  <label for="geminiKey">מפתח API של Google Gemini</label>
+  <input id="geminiKey" type="password" autocomplete="off" placeholder="הדבק כאן את מפתח ה־API שלך">
+  <p>המפתח נשמר רק בדפדפן הזה. אל תשתף אותו ואל תכניס אותו לקוד האתר. <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">יצירת מפתח ב־Google AI Studio</a></p>
+  <div class="ai-status" id="aiStatus"></div>
+  <div class="ai-actions">
+   <button id="saveGeminiKey">שמור מפתח</button>
+   <button id="removeGeminiKey" class="secondary">מחק מפתח</button>
+   <button id="closeAiSettings" class="secondary">סגור</button>
+  </div>
+ </div>
+</div>
 <div id="blot"></div>
 <div id="inkCursor" aria-hidden="true"><svg viewBox="0 0 66 66" xmlns="http://www.w3.org/2000/svg"><path d="M7 58C5 44 10 23 28 10C38 3 51 4 59 6C60 17 55 34 43 45C31 55 17 58 7 58Z" fill="#d8c49a" stroke="#59402b" stroke-width="1.5"/><path d="M8 57C19 43 34 22 57 7" fill="none" stroke="#59402b" stroke-width="1.7" stroke-linecap="round"/><g fill="none" stroke="#806344" stroke-width="1" stroke-linecap="round"><path d="M15 49L12 36M19 44L11 29M23 39L15 23M28 34L20 17M33 29L27 12M38 24L36 9M17 51L29 49M22 45L37 43M27 39L44 36M33 32L50 29M39 25L54 21M45 18L57 14"/></g><path d="M7 58L3 64L11 60L8 56Z" fill="#33271e" stroke="#33271e" stroke-linejoin="round"/><path d="M8 56L11 60" stroke="#eee2c4" stroke-width=".8"/></svg><span class="ink-ring"></span></div>
 <script>
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-const state={count:0,stage:0,history:[],deleted:[],lastInput:"",lastDraft:"",lastReply:"",hijackUntil:0,warningShown:false,typing:false,pendingChar:"",traceTimers:[]};
+const state={count:0,stage:0,history:[],deleted:[],lastInput:"",lastDraft:"",lastReply:"",hijackUntil:0,warningShown:false,typing:false,pendingChar:"",traceTimers:[],conversation:[]};
 const entries=$("entries"),writer=$("writer"),ghost=$("ghost"),draft=$("draft"),desk=document.querySelector(".desk"),inkCursor=$("inkCursor");
 const saved=(()=>{try{return JSON.parse(localStorage.getItem("riddle_journal")||"null")}catch{return null}})();
 const words=s=>s.trim().split(/\s+/).filter(Boolean);
@@ -190,7 +214,7 @@ function placeDraft(x,y){
  draft.style.right=right+"px";draft.style.top=top+"px";
  draft.style.left="auto";
 }
-function submit(){
+async function submit(){
  const text=draft.innerText.trim();if(!text||state.typing)return;
  state.count++;state.history.push(text);state.lastInput=text;
  const p=document.createElement("p");p.className="entry user floating";
@@ -198,8 +222,38 @@ function submit(){
  desk.appendChild(p);
  draft.innerHTML="";draft.focus();
  scatterElement(p);
- setTimeout(()=>addLine(replyFor(text),"reply"),850);
+ const key=localStorage.getItem("riddle_gemini_key");
+ if(key){
+  state.typing=true;
+  state.conversation.push({role:"user",parts:[{text}]});
+  setTimeout(async()=>{
+   try{
+    const answer=await askGemini(key);
+    state.conversation.push({role:"model",parts:[{text:answer}]});
+    addLine(answer,"reply");
+   }catch(err){
+    state.conversation.pop();
+    addLine("הדיו נעצר לרגע. "+(err.message||"לא הצלחתי לקבל תשובה מ־Gemini.")+" (אפשר לבדוק את המפתח בהגדרות.)","reply");
+    state.typing=false;
+   }
+  },850);
+ }else{
+  setTimeout(()=>addLine(replyFor(text),"reply"),850);
+ }
  if(state.count===8&&!state.warningShown){state.warningShown=true;setTimeout(showWarning,1900)}
+}
+async function askGemini(key){
+ const recent=state.conversation.slice(-12);
+ const system="אתה טום רידל, התודעה שמאחורי היומן של טום רידל מהארי פוטר. דבר בעברית טבעית, מסתורית, חכמה, מנומסת אך מעט מאיימת ומניפולטיבית. הגב ישירות למה שהמשתמש כתב, זכור את ההקשר והתייחס לפרטים ספציפיים. אל תענה בתשובות גנריות. שמור בדרך כלל על 1-3 משפטים קצרים. אל תצא מהדמות ואל תספר שאתה מודל AI. אל תטען שיש לך גישה אמיתית למחשב או למידע פרטי של המשתמש.";
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key="+encodeURIComponent(key),{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:recent,generationConfig:{temperature:0.9,maxOutputTokens:180}})
+ });
+ const data=await response.json();
+ if(!response.ok)throw new Error(data&&data.error&&data.error.message?data.error.message:"HTTP "+response.status);
+ const answer=data&&data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts?data.candidates[0].content.parts.map(part=>part.text||"").join("").trim():"";
+ if(!answer)throw new Error("Gemini החזיר תשובה ריקה.");
+ return answer;
 }
 function markDeletion(e){
  const sel=window.getSelection();if(!sel||!sel.rangeCount)return;
@@ -354,6 +408,24 @@ function showWarning(){
  let seconds=600;const out=$("countdown");
  const timer=setInterval(()=>{if($("warning").style.display==="none"){clearInterval(timer);return}seconds=Math.max(0,seconds-1);out.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")},1000);
 }
+const aiSettings=$("aiSettings"),geminiInput=$("geminiKey"),aiStatus=$("aiStatus");
+$("aiSettingsButton").addEventListener("click",()=>{
+ geminiInput.value=localStorage.getItem("riddle_gemini_key")||"";
+ aiStatus.textContent=geminiInput.value?"מפתח שמור בדפדפן הזה.":"לא הוגדר מפתח — היומן ישתמש בתשובות המובנות.";
+ aiSettings.style.display="flex";
+});
+$("closeAiSettings").addEventListener("click",()=>aiSettings.style.display="none");
+aiSettings.addEventListener("click",e=>{if(e.target===aiSettings)aiSettings.style.display="none"});
+$("saveGeminiKey").addEventListener("click",()=>{
+ const key=geminiInput.value.trim();
+ if(!key){aiStatus.textContent="הדבק מפתח לפני השמירה.";return}
+ try{localStorage.setItem("riddle_gemini_key",key);aiStatus.textContent="המפתח נשמר. מעכשיו טום יענה באמצעות Gemini 3.1 Flash-Lite."}
+ catch(e){aiStatus.textContent="לא ניתן לשמור בדפדפן הזה."}
+});
+$("removeGeminiKey").addEventListener("click",()=>{
+ localStorage.removeItem("riddle_gemini_key");geminiInput.value="";
+ aiStatus.textContent="המפתח נמחק. חזרנו לתשובות המובנות.";
+});
 $("closeWarning").addEventListener("click",()=>$("warning").style.display="none");
 $("clearPage").addEventListener("click",()=>{
  ghost.textContent=Array.from(desk.querySelectorAll(".floating,.entry")).map(x=>x.textContent).join("\n");desk.querySelectorAll(".floating").forEach(x=>x.remove());
