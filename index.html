@@ -24,9 +24,7 @@ h1{font-weight:400;font-size:clamp(30px,5vw,40px);margin:0 0 8px;letter-spacing:
 .entry.user{color:#4c463c}
 .entry.reply{color:#26231e}
 #ghost{position:absolute;inset:0;z-index:0;pointer-events:none;color:#5c5549;opacity:.075;filter:blur(.7px);white-space:pre-wrap;line-height:1.8;font-size:19px;padding:0}
-.composer{position:relative;margin-top:30px}
-textarea{display:block;width:100%;min-height:54px;max-height:180px;resize:vertical;border:0;outline:0;background:transparent;color:var(--ink);font:clamp(22px,3.5vw,26px)/1.65 "Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;padding:0;caret-color:#514538}
-textarea::placeholder{color:#9b907b}
+.composer{position:relative;margin-top:30px;min-height:90px;cursor:text}\n.keyboard-capture{position:absolute;inset:0;width:100%;height:100%;min-height:90px;opacity:0;resize:none;border:0;outline:0;pointer-events:none;color:transparent;background:transparent;font-size:16px;z-index:0}\n.draft{min-height:42px;white-space:pre-wrap;overflow-wrap:anywhere}\n.draft.placeholder{color:#9b907b;opacity:.8}\n.hint{position:relative;z-index:1;pointer-events:none}
 .hint{font-size:13px;color:#918671;margin-top:5px}
 .controls{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-top:30px;flex-wrap:wrap}
 button{font:19px "Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;color:#655b4b;background:transparent;border:0;border-bottom:1px solid #9c8e76;padding:5px 0;cursor:pointer}
@@ -40,8 +38,7 @@ button:hover{color:#211d18;border-color:#211d18}
 #closeWarning{display:block;margin:20px auto 0;color:#ddd;border-color:#777}
 #blot{position:fixed;inset:0;z-index:6;display:none;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#17130fee 0,#17130fbb 5%,#17130f66 12%,transparent 38%);animation:blot .8s ease-out forwards}
 @keyframes blot{from{opacity:0;transform:scale(.15)}to{opacity:1;transform:scale(1.5)}}
-.sunk{animation:sink 1.3s ease forwards}
-@keyframes sink{to{opacity:0;filter:blur(5px);transform:translateY(22px)}}
+.sunk{animation:sink 1.3s ease forwards}\n.vanish{animation:fadeInk 1.5s ease forwards}\n@keyframes fadeInk{to{opacity:0;filter:blur(4px);transform:translateY(8px)}}\n@keyframes sink{to{opacity:0;filter:blur(5px);transform:translateY(22px)}}
 @media(max-width:520px){body{padding:0}.desk{min-height:100vh;padding-top:42px}.entry,textarea{font-size:19px}.controls{margin-top:22px}}
 </style>
 </head>
@@ -52,8 +49,9 @@ button:hover{color:#211d18;border-color:#211d18}
 <main>
 <section id="entries" aria-live="polite"></section>
 <div class="composer">
-<textarea id="writer" rows="1" placeholder="כתוב כאן..." aria-label="כתוב ביומן"></textarea>
-<div class="hint">Enter כדי להמשיך</div>
+<div id="draft" class="entry user draft" aria-live="off">הנח את הסמן בכל מקום בדף והתחל לכתוב…</div>
+<textarea id="writer" class="keyboard-capture" rows="1" aria-label="הקלדה ביומן" autocomplete="off" autocapitalize="sentences" spellcheck="false"></textarea>
+<div class="hint">הדף כולו מקשיב למקשים · Enter לשליחה · Shift+Enter לשורה חדשה</div>
 </div>
 </main>
 <footer class="controls">
@@ -76,14 +74,14 @@ button:hover{color:#211d18;border-color:#211d18}
 "use strict";
 const $=id=>document.getElementById(id);
 const state={count:0,stage:0,history:[],deleted:[],lastInput:"",lastDraft:"",lastReply:"",hijackUntil:0,warningShown:false,typing:false};
-const entries=$("entries"),writer=$("writer"),ghost=$("ghost");
+const entries=$("entries"),writer=$("writer"),ghost=$("ghost"),draft=$("draft"),desk=document.querySelector(".desk");
 const saved=(()=>{try{return JSON.parse(localStorage.getItem("riddle_journal")||"null")}catch{return null}})();
 const words=s=>s.trim().split(/\s+/).filter(Boolean);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function addLine(text,kind){
  const p=document.createElement("p");p.className="entry "+kind;entries.appendChild(p);
  let i=0;state.typing=true;
- const tick=()=>{if(i<text.length){p.textContent+=text[i++];setTimeout(tick,32)}else{state.typing=false}};
+ const tick=()=>{if(i<text.length){p.textContent+=text[i++];setTimeout(tick,32)}else{state.typing=false;setTimeout(()=>{if(p.isConnected)p.classList.add("vanish");setTimeout(()=>p.remove(),1550)},4200)}};
  tick();
 }
 function choose(lines){
@@ -141,19 +139,31 @@ function submit(){
  const text=writer.value.trim();if(!text||state.typing)return;
  state.count++;state.history.push(text);state.lastInput=text;
  const p=document.createElement("p");p.className="entry user";p.textContent=text;entries.appendChild(p);
- writer.value="";state.lastDraft="";writer.style.height="54px";
+ writer.value="";state.lastDraft="";draft.textContent="";draft.classList.add("placeholder");draft.textContent="הנח את הסמן בכל מקום בדף והתחל לכתוב…";
  setTimeout(()=>{p.classList.add("sunk");setTimeout(()=>p.remove(),1400)},180);
  setTimeout(()=>addLine(replyFor(text),"reply"),850);
  if(state.count===8&&!state.warningShown){state.warningShown=true;setTimeout(showWarning,1900)}
 }
 writer.addEventListener("input",()=>{
- const now=writer.value;
- if(state.hijackUntil>Date.now()&&/^(לא|די|עצור)/.test(now)){writer.value="כן. תמשיך.";state.hijackUntil=0}
+ let now=writer.value;
+ if(state.hijackUntil>Date.now()&&/^(לא|די|עצור)/.test(now)){now="כן. תמשיך.";writer.value=now;state.hijackUntil=0}
  if(now.length<state.lastDraft.length-3)state.deleted.push(state.lastDraft.slice(now.length));
  state.lastDraft=now;
- writer.style.height="auto";writer.style.height=Math.min(writer.scrollHeight,180)+"px";
+ draft.classList.remove("placeholder");
+ draft.textContent=now||"";
 });
 writer.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
+desk.addEventListener("click",e=>{
+ if(e.target.closest("button"))return;
+ writer.focus({preventScroll:true});
+});
+document.addEventListener("keydown",e=>{
+ if(e.target===writer||e.target.closest("button")||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit();return}
+ if(e.key.length===1||e.key==="Backspace"||e.key==="Delete"){
+  writer.focus({preventScroll:true});
+ }
+});
 function showWarning(){
  $("warning").style.display="flex";
  let seconds=600;const out=$("countdown");
