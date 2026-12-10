@@ -129,9 +129,9 @@ function addLine(text,kind){
  const p=document.createElement("p");p.className="entry "+kind;entries.appendChild(p);
  state.typing=true;
  if(kind==="reply"){
-  p.dir="rtl";p.style.direction="rtl";p.style.unicodeBidi="isolate";
+  p.dir="auto";p.style.unicodeBidi="plaintext";
   [...text].forEach((ch,i)=>{
-   const span=document.createElement("span");span.className="assemble-letter";span.textContent=ch;span.dir="rtl";
+   const span=document.createElement("span");span.className="assemble-letter";span.textContent=ch;
    span.style.setProperty("--sx",(Math.random()*440-220).toFixed(0)+"px");
    span.style.setProperty("--sy",(Math.random()*300-150).toFixed(0)+"px");
    span.style.setProperty("--turn",(Math.random()*150-75).toFixed(0)+"deg");
