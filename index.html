@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eee5ce">
+<title>היומן של טום רידל</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;600&display=swap');
+:root{color-scheme:light;--paper:#f3ecd9;--ink:#302b24;--muted:#857b68}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#d8d0bf;color:var(--ink);font-family:"Frank Ruhl Libre",David,Georgia,serif;display:flex;justify-content:center;padding:28px 14px}
+.desk{width:min(760px,100%);min-height:calc(100vh - 56px);background:var(--paper);position:relative;padding:clamp(28px,7vw,68px) clamp(22px,8vw,78px) 42px;box-shadow:0 12px 40px #51463230,inset 0 0 55px #8b795018;overflow:hidden}
+.desk:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent 37px,#7e9ab01c 38px,#7e9ab01c 39px);background-position:0 20px}
+.desk:after{content:"";position:absolute;top:0;bottom:0;right:clamp(12px,4vw,36px);width:1px;background:#b66e5b35}
+header,main,footer{position:relative;z-index:1}
+header{text-align:center;margin-bottom:40px}
+h1{font-weight:500;font-size:clamp(27px,5vw,36px);margin:0 0 8px;letter-spacing:.02em}
+.subtitle{font-size:15px;color:var(--muted)}
+#entries{min-height:260px}
+.entry{font-size:21px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 18px}
+.entry.user{color:#4c463c}
+.entry.reply{color:#26231e}
+#ghost{position:absolute;inset:0;z-index:0;pointer-events:none;color:#5c5549;opacity:.075;filter:blur(.7px);white-space:pre-wrap;line-height:1.8;font-size:19px;padding:0}
+.composer{position:relative;margin-top:30px}
+textarea{display:block;width:100%;min-height:54px;max-height:180px;resize:vertical;border:0;outline:0;background:transparent;color:var(--ink);font:21px/1.8 "Frank Ruhl Libre",David,Georgia,serif;padding:0;caret-color:#514538}
+textarea::placeholder{color:#9b907b}
+.hint{font-size:13px;color:#918671;margin-top:5px}
+.controls{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-top:30px;flex-wrap:wrap}
+button{font:16px "Frank Ruhl Libre",David,Georgia,serif;color:#655b4b;background:transparent;border:0;border-bottom:1px solid #9c8e76;padding:5px 0;cursor:pointer}
+button:hover{color:#211d18;border-color:#211d18}
+.secondary{font-size:14px;color:#928773}
+#warning{position:fixed;inset:0;background:#08090b;z-index:5;color:#d7d7d7;display:none;align-items:center;justify-content:center;padding:22px;font-family:Arial,sans-serif}
+.warning-window{width:min(560px,100%);border:1px solid #777;background:#11151a;box-shadow:0 0 70px #000;padding:24px}
+.warning-window h2{font-size:20px;color:#f1eeee;font-weight:500;margin:0 0 20px}
+.warning-window p{line-height:1.7;color:#c8c8c8}
+#countdown{font:32px monospace;color:#e7d9bc;text-align:center;margin:24px}
+#closeWarning{display:block;margin:20px auto 0;color:#ddd;border-color:#777}
+#blot{position:fixed;inset:0;z-index:6;display:none;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#17130fee 0,#17130fbb 5%,#17130f66 12%,transparent 38%);animation:blot .8s ease-out forwards}
+@keyframes blot{from{opacity:0;transform:scale(.15)}to{opacity:1;transform:scale(1.5)}}
+.sunk{animation:sink 1.3s ease forwards}
+@keyframes sink{to{opacity:0;filter:blur(5px);transform:translateY(22px)}}
+@media(max-width:520px){body{padding:0}.desk{min-height:100vh;padding-top:42px}.entry,textarea{font-size:19px}.controls{margin-top:22px}}
+</style>
+</head>
+<body>
+<div class="desk">
+<div id="ghost" aria-hidden="true"></div>
+<header><h1>היומן של טום רידל</h1><div class="subtitle">דפים שמקשיבים. לפעמים קצת יותר מדי.</div></header>
+<main>
+<section id="entries" aria-live="polite"></section>
+<div class="composer">
+<textarea id="writer" rows="1" placeholder="כתוב כאן..." aria-label="כתוב ביומן"></textarea>
+<div class="hint">Enter כדי להמשיך</div>
+</div>
+</main>
+<footer class="controls">
+<div><button id="clearPage" class="secondary">נקה דף</button></div>
+<div><button id="closeBook">סגור יומן</button></div>
+</footer>
+</div>
+<div id="warning" role="dialog" aria-modal="true">
+<div class="warning-window">
+<h2>הודעת מערכת</h2>
+<p>בעוד 10 דקות המחשב ימות והכוח שנצור בו יועבר כדי להחיות את הזיכרון של הלורד וולדמורט חחח</p>
+<div id="countdown">10:00</div>
+<p>אין צורך להיבהל. היומן רק רצה לוודא שאתה עדיין קורא.</p>
+<button id="closeWarning">הבנתי</button>
+</div>
+</div>
+<div id="blot"></div>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const state={count:0,stage:0,history:[],deleted:[],lastInput:"",hijackUntil:0,warningShown:false,typing:false};
+const entries=$("entries"),writer=$("writer"),ghost=$("ghost");
+const saved=(()=>{try{return JSON.parse(localStorage.getItem("riddle_journal")||"null")}catch{return null}})();
+const words=s=>s.trim().split(/\s+/).filter(Boolean);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function addLine(text,kind){
+ const p=document.createElement("p");p.className="entry "+kind;entries.appendChild(p);
+ let i=0;state.typing=true;
+ const tick=()=>{if(i<text.length){p.textContent+=text[i++];setTimeout(tick,32)}else{state.typing=false}};
+ tick();
+}
+function replyFor(text){
+ const n=state.count, detail=words(text).find(w=>w.length>3)||"";
+ if(n<=2)return pick(["נעים להכיר. איך קוראים לך?","מה הביא אותך לכתוב דווקא הלילה?","אפשר לספר לי. אני מקשיב."]);
+ if(n<=4)return detail?pick(["אני זוכר את המילה «"+detail+"». היא נשמעת חשובה.","נשמע שעניין ה"+detail+" לא נותן לך מנוחה.","אתה כותב על "+detail+" כאילו הוא עדיין כאן."]):"אני מבין. לפעמים עצם הכתיבה עוזרת.";
+ if(n<=6){
+  const deleted=state.deleted.pop();
+  if(deleted)return "מעניין... ולא התכוונת לכתוב «"+deleted.slice(0,34)+"» קודם, נכון?";
+  return pick(["יש דברים שקל יותר לכתוב מאשר לומר בקול.","אני שם לב שאתה חוזר לאותו עניין.","אפשר לסמוך על הדף הזה. הוא לא שופט."]);
+ }
+ if(n<=8){
+  if(n===7){state.hijackUntil=Date.now()+3000;return "נדמה לי שכבר החלטת. נשאר רק להמשיך."}
+  return "כתבת את זה בעצמך. אני רק שומר את המילים.";
+ }
+ return pick(["הדיו כבר ספג את מה שצריך.","אין צורך להסביר שוב.","הדף זוכר גם כשאתה מתחרט."]);
+}
+function submit(){
+ const text=writer.value.trim();if(!text||state.typing)return;
+ state.count++;state.history.push(text);state.lastInput=text;
+ const p=document.createElement("p");p.className="entry user";p.textContent=text;entries.appendChild(p);
+ writer.value="";writer.style.height="54px";
+ setTimeout(()=>{p.classList.add("sunk");setTimeout(()=>p.remove(),1400)},180);
+ setTimeout(()=>addLine(replyFor(text),"reply"),850);
+ if(state.count===8&&!state.warningShown){state.warningShown=true;setTimeout(showWarning,1900)}
+}
+writer.addEventListener("input",()=>{
+ const now=writer.value;
+ if(state.hijackUntil>Date.now()&&/^(לא|די|עצור)/.test(now)){writer.value="כן. תמשיך.";state.hijackUntil=0}
+ if(state.lastInput&&now.length<state.lastInput.length-3)state.deleted.push(state.lastInput.slice(now.length));
+ writer.style.height="auto";writer.style.height=Math.min(writer.scrollHeight,180)+"px";
+});
+writer.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
+function showWarning(){
+ $("warning").style.display="flex";
+ let seconds=600;const out=$("countdown");
+ const timer=setInterval(()=>{if($("warning").style.display==="none"){clearInterval(timer);return}seconds=Math.max(0,seconds-1);out.textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")},1000);
+}
+$("closeWarning").addEventListener("click",()=>$("warning").style.display="none");
+$("clearPage").addEventListener("click",()=>{
+ ghost.textContent=Array.from(entries.querySelectorAll(".entry")).map(x=>x.textContent).join("\n");
+ ghost.style.opacity=".075";entries.innerHTML="";
+});
+$("closeBook").addEventListener("click",()=>{
+ const name=state.history[0]?.split(/\s+/)[0]||"אורח";
+ const fragment=(state.history.join(" ").slice(-90)||"");
+ try{localStorage.setItem("riddle_journal",JSON.stringify({name,fragment}))}catch{}
+ $("blot").style.display="block";
+ setTimeout(()=>{entries.innerHTML="";addLine("לא הקשבתי לסיפור שלך. אספתי את החתימה שלך.", "reply");$("blot").style.display="none"},900);
+});
+if(saved){
+ addLine("חזרת.","reply");
+ if(saved.fragment){const p=document.createElement("p");p.className="entry";p.style.opacity=".32";p.textContent="…"+saved.fragment.slice(-42);entries.appendChild(p)}
+ const burn=document.createElement("button");burn.className="secondary";burn.textContent="שרוף יומן";
+ burn.addEventListener("click",()=>{try{localStorage.removeItem("riddle_journal")}catch{}location.reload()});
+ $("closeBook").parentElement.appendChild(burn);
+}
+})();
+</script>
+</body>
+</html>
