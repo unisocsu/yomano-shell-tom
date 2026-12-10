@@ -257,55 +257,72 @@ draft.addEventListener("keydown",e=>{
 });
 
 function traceGlyph(ch){
- if(!ch||!inkCursor)return;
- const glyphs={
-  "א":[[0,0],[5,-5],[11,-13],[17,-7],[23,0],[14,1],[7,5],[2,11]],
-  "ב":[[0,0],[15,0],[23,0],[23,9],[23,17],[12,17],[0,17]],
-  "ג":[[0,0],[13,0],[19,5],[13,12],[8,19]],
-  "ד":[[0,0],[17,0],[17,8],[17,17]],
-  "ה":[[0,0],[17,0],[17,8],[17,17],[7,17],[0,17]],
-  "ו":[[0,0],[0,9],[0,18]],
-  "ז":[[0,0],[16,0],[9,8],[9,18]],
-  "ח":[[0,0],[0,17],[15,17],[15,0],[23,0]],
-  "ט":[[0,0],[18,0],[18,17],[9,17],[2,10],[2,4],[9,0]],
-  "י":[[0,0],[0,7],[4,9]],
-  "כ":[[0,0],[15,0],[15,8],[8,17],[0,17]],
-  "ל":[[0,17],[7,8],[13,0],[18,-7]],
-  "מ":[[0,0],[0,17],[17,17],[17,0],[24,0]],
-  "נ":[[0,0],[0,17],[15,17]],
-  "ס":[[0,0],[17,0],[22,8],[17,17],[0,17],[0,0]],
-  "ע":[[0,0],[8,8],[16,0],[16,17]],
-  "פ":[[0,0],[17,0],[17,9],[8,9],[8,17]],
-  "צ":[[0,0],[12,0],[12,14],[4,19]],
-  "ק":[[0,0],[16,0],[16,17],[7,17],[7,22]],
-  "ר":[[0,0],[16,0],[16,17]],
-  "ש":[[0,17],[5,0],[11,17],[17,0],[23,17]],
-  "ת":[[0,0],[17,0],[17,17],[0,17]],
-  " ": [[0,0],[2,0]]
- };
- const points=glyphs[ch]||[[0,0],[5,-5],[12,0],[8,8],[2,12]];
- const sel=window.getSelection();let x=parseFloat(inkCursor.style.left)+7,y=parseFloat(inkCursor.style.top)+57;
- if(sel&&sel.rangeCount){const rect=sel.getRangeAt(0).getBoundingClientRect();if(rect&&Number.isFinite(rect.left)){x=rect.left;y=rect.bottom||rect.top+18}}
- inkCursor.classList.add("visible");
- const start=points[0],originX=x,originY=y;
+ if(!ch||!inkCursor||ch==="\\n"||ch==="\\u200B")return;
+ const scale=3,canvas=document.createElement("canvas");canvas.width=180;canvas.height=130;
+ const ctx=canvas.getContext("2d",{willReadFrequently:true});
+ const style=getComputedStyle(draft);
+ ctx.font=style.font;
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.direction="rtl";
+ ctx.fillStyle="#000";ctx.fillText(ch,90,65);
+ const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+ const w=canvas.width,h=canvas.height,mask=new Uint8Array(w*h),seen=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>70)mask[y*w+x]=1;
+ const dirs=[[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0]];
+ const paths=[];
+ for(let seed=0;seed<mask.length;seed++){
+  if(!mask[seed]||seen[seed])continue;
+  const queue=[seed],component=[];seen[seed]=1;
+  for(let q=0;q<queue.length;q++){
+   const idx=queue[q],x=idx%w,y=(idx/w)|0;component.push(idx);
+   for(const [dx,dy] of dirs){const nx=x+dx,ny=y+dy,ni=ny*w+nx;
+    if(nx>=0&&nx<w&&ny>=0&&ny<h&&mask[ni]&&!seen[ni]){seen[ni]=1;queue.push(ni)}
+   }
+  }
+  const set=new Set(component),boundary=component.filter(idx=>{
+   const x=idx%w,y=(idx/w)|0;
+   return dirs.some(([dx,dy])=>!set.has((y+dy)*w+x+dx));
+  });
+  if(boundary.length<3)continue;
+  const start=boundary.reduce((best,idx)=>{const x=idx%w,y=(idx/w)|0,bx=best%w,by=(best/w)|0;return y<by||(y===by&&x<bx)?idx:best},boundary[0]);
+  const boundarySet=new Set(boundary);let current=start,backDir=7,first=-1;const path=[];let guard=0;
+  do{
+   path.push([current%w,Math.floor(current/w)]);
+   const x=current%w,y=Math.floor(current/w);let found=-1,prev=-1;
+   for(let step=1;step<=8;step++){
+    const di=(backDir+step)%8,[dx,dy]=dirs[di],ni=(y+dy)*w+x+dx;
+    if(boundarySet.has(ni)){found=ni;prev=(di+7)%8;break}
+   }
+   if(found<0)break;
+   if(first<0)first=found;
+   if(current===start&&found===first&&path.length>2)break;
+   const [bdx,bdy]=dirs[prev];backDir=prev;
+   current=found;guard++;
+  }while(current!==start&&guard<boundary.length*3+16);
+  if(path.length>2)paths.push(path);
+ }
+ if(!paths.length)return;
+ const sel=window.getSelection();let caretRect=null;
+ if(sel&&sel.rangeCount)caretRect=sel.getRangeAt(0).getBoundingClientRect();
+ if(!caretRect||(!caretRect.width&&!caretRect.height))caretRect=draft.getBoundingClientRect();
+ const fontPx=parseFloat(style.fontSize)||24;
+ const originX=caretRect.left,originY=caretRect.bottom||caretRect.top+fontPx;
+ const all=[];
+ paths.forEach(path=>path.forEach(([x,y])=>all.push([originX+(x-90)/scale,originY+(y-65)/scale])));
+ if(all.length<2)return;
+ const total=Math.min(850,Math.max(260,all.length*2));
  state.traceTimers.forEach(clearTimeout);state.traceTimers=[];
- points.forEach((pt,i)=>{
+ inkCursor.classList.add("visible");
+ all.forEach((pt,i)=>{
   state.traceTimers.push(setTimeout(()=>{
-   const dx=pt[0]-start[0],dy=pt[1]-start[1];
-   inkCursor.style.left=(originX-7+dx)+"px";
-   inkCursor.style.top=(originY-57+dy)+"px";
-   const next=points[Math.min(i+1,points.length-1)];
-   const angle=Math.atan2(next[1]-pt[1],next[0]-pt[0])*180/Math.PI;
-   inkCursor.style.transform="rotate("+Math.max(-22,Math.min(22,angle/5))+"deg)";
-  },i*34));
+   const next=all[Math.min(i+1,all.length-1)],angle=Math.atan2(next[1]-pt[1],next[0]-pt[0])*180/Math.PI;
+   inkCursor.style.left=(pt[0]-7)+"px";inkCursor.style.top=(pt[1]-57)+"px";
+   inkCursor.style.transform="rotate("+Math.max(-30,Math.min(30,angle/4))+"deg)";
+  },i*total/all.length));
  });
  state.traceTimers.push(setTimeout(()=>{
   inkCursor.style.left=(originX-7)+"px";inkCursor.style.top=(originY-57)+"px";inkCursor.style.transform="";
- },points.length*34+20));
+ },total+40));
 }
-draft.addEventListener("beforeinput",e=>{
- if(e.inputType==="insertText"&&e.data)state.pendingChar=e.data.slice(-1);
-});
 draft.addEventListener("input",()=>{
  if(state.pendingChar){traceGlyph(state.pendingChar);state.pendingChar="";}
  if(state.hijackUntil>Date.now()&&/^(לא|די|עצור)/.test(draft.innerText.trim())){
