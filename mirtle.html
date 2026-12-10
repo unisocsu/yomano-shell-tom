@@ -32,7 +32,7 @@ body{margin:0;min-height:100vh;background:#111b20;color:#f0eee6;font-family:"Fra
 .brand{position:absolute;top:20px;left:50%;transform:translateX(-50%);text-align:center;z-index:4;text-shadow:0 2px 7px #000}
 .brand h1{font-size:clamp(25px,4vw,40px);font-weight:500;margin:0;color:#eee9d9;letter-spacing:.04em}
 .brand p{margin:3px 0;color:#c8d0c9;font-size:14px}
-.ghost{position:absolute;z-index:3;left:50%;top:43%;width:210px;height:300px;transform:translate(-50%,-50%);filter:drop-shadow(0 12px 25px #00141c88);animation:drift 5.5s ease-in-out infinite;transition:opacity .3s}
+.ghost{position:absolute;z-index:3;left:50%;top:43%;width:clamp(190px,25vw,290px);height:auto;transform:translate(-50%,-50%);filter:drop-shadow(0 12px 25px #00141c88);animation:drift 5.5s ease-in-out infinite;transition:opacity .3s}.ghost img{display:block;width:100%;height:auto;max-height:48vh;object-fit:contain;opacity:.83;mix-blend-mode:screen;filter:grayscale(.18) drop-shadow(0 0 15px #c9e7e8aa);mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 72%,transparent 100%)}
 .ghost .hair{position:absolute;left:26px;top:0;width:158px;height:115px;border-radius:55% 55% 28% 28%;background:linear-gradient(100deg,#332b2a,#78615b 42%,#292526);box-shadow:inset 0 -15px 18px #171c24}
 .ghost .face{position:absolute;left:39px;top:36px;width:132px;height:125px;border-radius:48% 48% 45% 45%;background:linear-gradient(120deg,#e5e6df,#aebfc1 75%);box-shadow:inset -10px -8px 18px #7f9a9e66}
 .ghost .glasses{position:absolute;left:53px;top:73px;width:105px;height:34px;border-top:4px solid #53666c;display:flex;gap:7px}
@@ -72,7 +72,7 @@ a{color:#665334}
  <div class="lamp"></div><div class="window"></div><div class="mirror"></div><div class="stall"></div><div class="sink"></div><div class="floor"></div>
  <header class="brand"><h1>מירטל המייללת</h1><p>חדר השירותים — נא לא להפריע לרוחות</p></header>
  <div class="ghost" id="ghost" aria-label="מירטל מרחפת">
-  <div class="hair"></div><div class="face"></div><div class="glasses"></div><div class="eyes"><i></i><i></i></div><div class="mouth"></div><div class="body"></div>
+  <img id="myrtlePortrait" alt="מירטל המייללת" />
  </div>
  <div class="toast" id="toast">מירטל מסתובבת אליך...</div>
  <section class="chat">
@@ -88,7 +88,7 @@ a{color:#665334}
 const $=id=>document.getElementById(id);
 const KEY="riddle_gemini_key";
 let key=localStorage.getItem(KEY)||"",voiceOn=true,busy=false;
-const log=$("log"),input=$("message"),send=$("send"),ghost=$("ghost"),status=$("status");
+const log=$("log"),input=$("message"),send=$("send"),ghost=$("ghost"),status=$("status");\nfetch("https://raw.githubusercontent.com/unisocsu/yomano-shell-tom/main/myrtle-photo.webp.b64").then(r=>{if(!r.ok)throw new Error("portrait unavailable");return r.text()}).then(b64=>{$("myrtlePortrait").src="data:image/webp;base64,"+b64.trim()}).catch(()=>{status.textContent="מירטל עוד מתארגנת מול המראה..."});
 function addMessage(who,text){const p=document.createElement("p");p.className="msg";const b=document.createElement("span");b.className="who";b.textContent=who+": ";p.append(b,document.createTextNode(text));log.appendChild(p);log.scrollTop=log.scrollHeight;return p}
 function speak(text){if(!voiceOn||!("speechSynthesis"in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="he-IL";u.rate=.91;u.pitch=1.12;const voices=speechSynthesis.getVoices();const he=voices.find(v=>v.lang.toLowerCase().startsWith("he"));if(he)u.voice=he;u.onstart=()=>ghost.classList.add("speaking");u.onend=()=>ghost.classList.remove("speaking");u.onerror=()=>ghost.classList.remove("speaking");speechSynthesis.speak(u)}
 async function replyTo(text){
