@@ -305,7 +305,8 @@ function traceGlyph(ch){
  if(sel&&sel.rangeCount)caretRect=sel.getRangeAt(0).getBoundingClientRect();
  if(!caretRect||(!caretRect.width&&!caretRect.height))caretRect=draft.getBoundingClientRect();
  const fontPx=parseFloat(style.fontSize)||24;
- const glyphWidth=ctx.measureText(ch).width;\n const originX=caretRect.left+glyphWidth/2,originY=caretRect.top+fontPx/2;
+ const glyphWidth=ctx.measureText(ch).width;
+ const originX=caretRect.left+glyphWidth/2,originY=caretRect.top+fontPx/2;
  const all=[];
  paths.forEach(path=>path.forEach(([x,y])=>all.push([originX+(x-90)/scale,originY+(y-65)/scale])));
  if(all.length<2)return;
