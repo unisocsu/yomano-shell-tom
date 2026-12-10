@@ -204,7 +204,7 @@ function markDeletion(e){
   const walker=document.createTreeWalker(draft,NodeFilter.SHOW_TEXT,{
    acceptNode(node){
     if(node.parentElement&&node.parentElement.closest("del"))return NodeFilter.FILTER_REJECT;
-    if(node.nodeValue==="\\u200B")return NodeFilter.FILTER_REJECT;
+    if(node.nodeValue==="\u200B")return NodeFilter.FILTER_REJECT;
     return NodeFilter.FILTER_ACCEPT;
    }
   });
@@ -230,7 +230,7 @@ function markDeletion(e){
  // The zero-width character prevents contenteditable from moving the caret
  // back into <del> and causing newly typed letters to inherit the strike-through.
  const fresh=document.createElement("span");fresh.className="fresh-text";
- const anchor=document.createTextNode("\\u200B");fresh.appendChild(anchor);
+ const anchor=document.createTextNode("\u200B");fresh.appendChild(anchor);
  mark.parentNode.insertBefore(fresh,mark.nextSibling);
  const caret=document.createRange();caret.setStart(anchor,1);caret.collapse(true);
  sel.removeAllRanges();sel.addRange(caret);
