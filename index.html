@@ -210,11 +210,12 @@ function markDeletion(e){
   });
   let node,target=null;
   while((node=walker.nextNode())){
-   for(let i=0;i<node.length;i++){
+   for(let i=(node.nodeValue.startsWith("\\u200B")?1:0);i<node.length;i++){
     const point=range.comparePoint(node,backward?i+1:i);
     if(backward){
-     if(point===-1)target={node,start:i,end:i+1};
-    }else if(point===1){target={node,start:i,end:i+1};break}
+     // Include equality: the character ending exactly at the caret is the one to cross out.
+     if(point<=0)target={node,start:i,end:i+1};
+    }else if(point>=0){target={node,start:i,end:i+1};break}
    }
    if(target&&!backward)break;
   }
