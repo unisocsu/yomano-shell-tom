@@ -202,14 +202,19 @@ function markDeletion(e){
  if(range.collapsed){
   const backward=e.inputType==="deleteContentBackward";
   const walker=document.createTreeWalker(draft,NodeFilter.SHOW_TEXT,{
-   acceptNode(node){return node.parentElement&&node.parentElement.closest("del")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}
+   acceptNode(node){
+    if(node.parentElement&&node.parentElement.closest("del"))return NodeFilter.FILTER_REJECT;
+    if(node.nodeValue==="\\u200B")return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT;
+   }
   });
   let node,target=null;
   while((node=walker.nextNode())){
    for(let i=0;i<node.length;i++){
-    const cmp=range.comparePoint(node,backward?i+1:i);
-    if(backward){if(cmp<=0)target={node,start:i,end:i+1}}
-    else if(cmp>=0){target={node,start:i,end:i+1};break}
+    const point=range.comparePoint(node,backward?i+1:i);
+    if(backward){
+     if(point===-1)target={node,start:i,end:i+1};
+    }else if(point===1){target={node,start:i,end:i+1};break}
    }
    if(target&&!backward)break;
   }
@@ -221,18 +226,26 @@ function markDeletion(e){
  const fragment=range.extractContents();
  const mark=document.createElement("del");mark.appendChild(fragment);
  range.insertNode(mark);
- // A real inline wrapper keeps the caret outside <del> in contenteditable,
- // even in browsers that discard empty text nodes.
- const typing=document.createElement("span");typing.className="fresh-text";
- typing.appendChild(document.createTextNode(""));
- mark.parentNode.insertBefore(typing,mark.nextSibling);
- const caret=document.createRange();caret.setStart(typing.firstChild,0);caret.collapse(true);
+ // Keep a real, non-empty insertion point outside the deleted mark.
+ // The zero-width character prevents contenteditable from moving the caret
+ // back into <del> and causing newly typed letters to inherit the strike-through.
+ const fresh=document.createElement("span");fresh.className="fresh-text";
+ const anchor=document.createTextNode("\\u200B");fresh.appendChild(anchor);
+ mark.parentNode.insertBefore(fresh,mark.nextSibling);
+ const caret=document.createRange();caret.setStart(anchor,1);caret.collapse(true);
  sel.removeAllRanges();sel.addRange(caret);
  state.deleted.push(value);
 }
+draft.addEventListener("beforeinput",e=>{
+ if(e.inputType==="deleteContentBackward"||e.inputType==="deleteContentForward"||e.inputType==="deleteByCut"){
+  markDeletion(e);
+ }
+});
 draft.addEventListener("keydown",e=>{
- if(e.key==="Backspace"||e.key==="Delete"){
-  if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+ if((e.key==="Backspace"||e.key==="Delete")&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  // Chromium 81 may not emit beforeinput for every contenteditable deletion.
+  // If it does, beforeinput has already prevented the native edit.
+  if(e.defaultPrevented)return;
   markDeletion({inputType:e.key==="Backspace"?"deleteContentBackward":"deleteContentForward",preventDefault:()=>e.preventDefault()});
  }
 });
