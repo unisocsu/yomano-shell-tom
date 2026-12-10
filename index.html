@@ -10,7 +10,7 @@
 :root{color-scheme:light;--paper:#eee2c4;--ink:#30251b;--muted:#81705a}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:#d8d0bf;color:var(--ink);font-family:"Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;display:flex;justify-content:center;padding:28px 14px;background-image:radial-gradient(ellipse at 12% 8%,#8a70401c 0,transparent 28%),radial-gradient(ellipse at 88% 83%,#92704420 0,transparent 30%),repeating-linear-gradient(117deg,#ffffff08 0 1px,transparent 1px 5px)}
-.desk{cursor:text;width:min(760px,100%);min-height:calc(100vh - 56px);background:var(--paper);position:relative;padding:clamp(28px,7vw,68px) clamp(22px,8vw,78px) 42px;box-shadow:0 12px 40px #51463230,inset 0 0 55px #8b795033,inset 0 0 9px #6e4b2a30;overflow:hidden;background-image:radial-gradient(ellipse at 4% 4%,#9c77401c 0,transparent 22%),radial-gradient(ellipse at 96% 94%,#805b2a20 0,transparent 25%),repeating-linear-gradient(0deg,#fff4d508 0 2px,#806b4810 2px 3px,transparent 3px 7px)}
+.desk{cursor:none;width:min(760px,100%);min-height:calc(100vh - 56px);background:var(--paper);position:relative;padding:clamp(28px,7vw,68px) clamp(22px,8vw,78px) 42px;box-shadow:0 12px 40px #51463230,inset 0 0 55px #8b795033,inset 0 0 9px #6e4b2a30;overflow:hidden;background-image:radial-gradient(ellipse at 4% 4%,#9c77401c 0,transparent 22%),radial-gradient(ellipse at 96% 94%,#805b2a20 0,transparent 25%),repeating-linear-gradient(0deg,#fff4d508 0 2px,#806b4810 2px 3px,transparent 3px 7px)}
 .desk:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent 37px,#7e9ab01c 38px,#7e9ab01c 39px);background-position:0 20px}
 .desk:after{content:"";position:absolute;top:0;bottom:0;right:clamp(12px,4vw,36px);width:1px;background:#b66e5b35}
 header,main,footer{position:relative;z-index:1}main{position:static}
@@ -31,7 +31,7 @@ h1{font-weight:400;font-size:clamp(30px,5vw,40px);margin:0 0 8px;letter-spacing:
 .floating{position:absolute;z-index:2;max-width:min(78%,560px);pointer-events:none}
 .hint{display:none}
 .controls{display:flex;gap:20px;justify-content:space-between;align-items:center;margin-top:30px;flex-wrap:wrap}
-button{font:19px "Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;color:#655b4b;background:transparent;border:0;border-bottom:1px solid #9c8e76;padding:5px 0;cursor:pointer}
+button{cursor:pointer;font:19px "Gveret Levin","Segoe Print","Bradley Hand",cursive,"Frank Ruhl Libre",David,serif;color:#655b4b;background:transparent;border:0;border-bottom:1px solid #9c8e76;padding:5px 0;cursor:pointer}
 button:hover{color:#211d18;border-color:#211d18}
 .secondary{font-size:14px;color:#928773}
 #warning{position:fixed;inset:0;background:#08090b;z-index:5;color:#d7d7d7;display:none;align-items:center;justify-content:center;padding:22px;font-family:Arial,sans-serif}
@@ -43,13 +43,21 @@ button:hover{color:#211d18;border-color:#211d18}
 #blot{position:fixed;inset:0;z-index:6;display:none;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#17130fee 0,#17130fbb 5%,#17130f66 12%,transparent 38%);animation:blot .8s ease-out forwards}
 @keyframes blot{from{opacity:0;transform:scale(.15)}to{opacity:1;transform:scale(1.5)}}
 .sunk{animation:sink 1.3s ease forwards}
-.scatter-letter{display:inline-block;white-space:pre;animation:scatterOut 1.05s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
+.scatter-letter{display:inline-block;white-space:pre;animation:scatterOut 2.7s cubic-bezier(.12,.72,.18,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
 .assemble-letter{display:inline-block;direction:rtl;unicode-bidi:isolate;white-space:pre;opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);animation:assembleIn 1.15s cubic-bezier(.18,.82,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
-@keyframes scatterOut{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.65);opacity:0}}
+@keyframes scatterOut{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}18%{opacity:1}78%{opacity:.95}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.65);opacity:0}}
 @keyframes assembleIn{0%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);filter:blur(3px)}65%{opacity:1}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:blur(0)}}
 .vanish{animation:fadeInk 1.5s ease forwards}
 @keyframes fadeInk{to{opacity:0;filter:blur(4px);transform:translateY(8px)}}
 @keyframes sink{to{opacity:0;filter:blur(5px);transform:translateY(22px)}}
+#inkCursor{position:fixed;z-index:20;left:0;top:0;width:34px;height:34px;pointer-events:none;opacity:0;transform:translate(-50%,-50%);transition:opacity .12s ease,transform .12s ease;mix-blend-mode:multiply}
+#inkCursor:before{content:"";position:absolute;left:16px;top:5px;width:2px;height:24px;background:#4a3020;box-shadow:0 0 2px #f7edda}
+#inkCursor:after{content:"";position:absolute;left:10px;top:5px;width:14px;height:24px;border-top:2px solid #4a3020;border-bottom:2px solid #4a3020;box-shadow:0 0 2px #f7edda}
+#inkCursor.visible{opacity:1}
+#inkCursor.pressed{transform:translate(-50%,-50%) scale(.78)}
+#inkCursor .ink-ring{position:absolute;inset:1px;border:1px solid #805b3b55;border-radius:50%;box-shadow:0 0 0 3px #eee2c455;transition:transform .18s ease,border-color .18s ease}
+#inkCursor.pressed .ink-ring{transform:scale(1.28);border-color:#8b392f99}
+@media(hover:none){#inkCursor{display:none}.desk{cursor:auto}}
 @media(max-width:520px){body{padding:0}.desk{min-height:100vh;padding-top:42px}.entry,textarea{font-size:19px}.controls{margin-top:22px}}
 </style>
 </head>
@@ -79,12 +87,13 @@ button:hover{color:#211d18;border-color:#211d18}
 </div>
 </div>
 <div id="blot"></div>
+<div id="inkCursor" aria-hidden="true"><span class="ink-ring"></span></div>
 <script>
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
 const state={count:0,stage:0,history:[],deleted:[],lastInput:"",lastDraft:"",lastReply:"",hijackUntil:0,warningShown:false,typing:false};
-const entries=$("entries"),writer=$("writer"),ghost=$("ghost"),draft=$("draft"),desk=document.querySelector(".desk");
+const entries=$("entries"),writer=$("writer"),ghost=$("ghost"),draft=$("draft"),desk=document.querySelector(".desk"),inkCursor=$("inkCursor");
 const saved=(()=>{try{return JSON.parse(localStorage.getItem("riddle_journal")||"null")}catch{return null}})();
 const words=s=>s.trim().split(/\s+/).filter(Boolean);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -111,13 +120,13 @@ function scatterElement(element){
  const text=element.textContent||"";element.textContent="";element.style.direction="rtl";element.style.unicodeBidi="plaintext";
  [...text].forEach((ch,i)=>{
   const span=document.createElement("span");span.className="scatter-letter";span.textContent=ch;
-  const angle=Math.random()*Math.PI*2, distance=70+Math.random()*230;
+  const angle=Math.random()*Math.PI*2, distance=110+Math.random()*330;
   span.style.setProperty("--dx",(Math.cos(angle)*distance).toFixed(0)+"px");
   span.style.setProperty("--dy",(Math.sin(angle)*distance).toFixed(0)+"px");
   span.style.setProperty("--turn",(Math.random()*180-90).toFixed(0)+"deg");
-  span.style.setProperty("--delay",Math.random()*180+"ms");element.appendChild(span);
+  span.style.setProperty("--delay",Math.random()*650+"ms");element.appendChild(span);
  });
- setTimeout(()=>element.remove(),1350);
+ setTimeout(()=>element.remove(),3500);
 }
 function choose(lines){
  let options=lines.filter(line=>line!==state.lastReply);
@@ -224,6 +233,9 @@ draft.addEventListener("input",()=>{
  }
 });
 draft.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
+desk.addEventListener("pointermove",e=>{if(!inkCursor)return;if(e.target.closest("button")){inkCursor.classList.remove("visible");return}inkCursor.style.left=e.clientX+"px";inkCursor.style.top=e.clientY+"px";inkCursor.classList.add("visible")});
+desk.addEventListener("pointerdown",e=>{if(!inkCursor||e.target.closest("button"))return;inkCursor.classList.add("pressed");setTimeout(()=>inkCursor.classList.remove("pressed"),180)});
+desk.addEventListener("pointerleave",()=>inkCursor&&inkCursor.classList.remove("visible"));
 desk.addEventListener("click",e=>{
  if(e.target.closest("button"))return;
  if(e.target===draft||draft.contains(e.target))return;
