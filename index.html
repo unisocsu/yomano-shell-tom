@@ -13,7 +13,7 @@ body{margin:0;min-height:100vh;background:#d8d0bf;color:var(--ink);font-family:"
 .desk{width:min(760px,100%);min-height:calc(100vh - 56px);background:var(--paper);position:relative;padding:clamp(28px,7vw,68px) clamp(22px,8vw,78px) 42px;box-shadow:0 12px 40px #51463230,inset 0 0 55px #8b795033,inset 0 0 9px #6e4b2a30;overflow:hidden;background-image:radial-gradient(ellipse at 4% 4%,#9c77401c 0,transparent 22%),radial-gradient(ellipse at 96% 94%,#805b2a20 0,transparent 25%),repeating-linear-gradient(0deg,#fff4d508 0 2px,#806b4810 2px 3px,transparent 3px 7px)}
 .desk:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,transparent 0,transparent 37px,#7e9ab01c 38px,#7e9ab01c 39px);background-position:0 20px}
 .desk:after{content:"";position:absolute;top:0;bottom:0;right:clamp(12px,4vw,36px);width:1px;background:#b66e5b35}
-header,main,footer{position:relative;z-index:1}
+header,main,footer{position:relative;z-index:1}main{position:static}
 header{text-align:center;margin-bottom:40px;transform:rotate(-.5deg)}
 h1{font-weight:400;font-size:clamp(30px,5vw,40px);margin:0 0 8px;letter-spacing:.035em;text-shadow:0 .5px #6d4b2b}
 .subtitle{font-size:15px;color:var(--muted)}
@@ -146,6 +146,7 @@ function placeDraft(x,y){
  const right=Math.max(12,Math.min(r.width-110,r.right-x));
  const top=Math.max(92,Math.min(r.height-65,y-r.top));
  draft.style.right=right+"px";draft.style.top=top+"px";
+ draft.style.left="auto";
 }
 function submit(){
  const text=draft.innerText.trim();if(!text||state.typing)return;
@@ -189,6 +190,8 @@ desk.addEventListener("click",e=>{
  if(e.target===draft||draft.contains(e.target))return;
  placeDraft(e.clientX,e.clientY);
  draft.focus({preventScroll:true});
+ const range=document.createRange();range.selectNodeContents(draft);range.collapse(false);
+ const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
 });
 document.addEventListener("keydown",e=>{
  if(e.target===draft||e.target.closest("button")||e.ctrlKey||e.metaKey||e.altKey)return;
