@@ -178,8 +178,7 @@ function showWarning(){
 }
 $("closeWarning").addEventListener("click",()=>$("warning").style.display="none");
 $("clearPage").addEventListener("click",()=>{
- ghost.textContent=Array.from(entries.querySelectorAll(".entry")).map(x=>x.textContent).join("
-");
+ ghost.textContent=Array.from(entries.querySelectorAll(".entry")).map(x=>x.textContent).join("\n");
  ghost.style.opacity=".075";entries.innerHTML="";
 });
 $("closeBook").addEventListener("click",()=>{
