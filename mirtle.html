@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17232a">
+<title>מירטל המייללת — חדר השירותים</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;600;700&display=swap');
+:root{--tile:#9aabb0;--dark:#17232a;--ink:#18252a;--gold:#c5ad7b;--paper:#e7e4d9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#111b20;color:#f0eee6;font-family:"Frank Ruhl Libre",David,serif;overflow:hidden}
+.room{min-height:100vh;position:relative;isolation:isolate;overflow:hidden;background:
+ radial-gradient(ellipse at 50% 20%,#c6d1ce25,transparent 44%),
+ repeating-linear-gradient(0deg,transparent 0 118px,#26383e55 119px 123px),
+ repeating-linear-gradient(90deg,#a7b8ba 0 118px,#71868d 119px 123px,#9aabb0 124px 242px,#71868d 243px 247px);
+}
+.room:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0c171dcc,#15252a22 35%,#15252a22 65%,#0c171dcc),linear-gradient(0deg,#101a20 0%,transparent 25%,#101a2040 100%)}
+.floor{position:absolute;left:-10%;right:-10%;bottom:-12%;height:34%;transform:perspective(480px) rotateX(47deg);transform-origin:top;background:repeating-linear-gradient(90deg,#71868d 0 118px,#35494f 119px 123px),repeating-linear-gradient(0deg,transparent 0 70px,#35494f 71px 75px);border-top:8px solid #35494f;box-shadow:0 -15px 45px #0007}
+.window{position:absolute;top:5%;left:7%;width:clamp(120px,19vw,230px);height:clamp(190px,38vh,330px);border:12px solid #26363a;background:linear-gradient(160deg,#172c38,#81949a 48%,#344c54);box-shadow:inset 0 0 0 4px #a9b4ae,0 10px 35px #0008}
+.window:before,.window:after{content:"";position:absolute;background:#25383e}
+.window:before{width:8px;top:0;bottom:0;left:50%}.window:after{height:8px;left:0;right:0;top:50%}
+.mirror{position:absolute;top:8%;right:9%;width:clamp(130px,21vw,250px);height:clamp(180px,35vh,300px);border:13px ridge #9b8a66;border-radius:48% 48% 5px 5px;background:radial-gradient(ellipse,#c9d7d4aa,#63777d 65%,#26363b);box-shadow:0 10px 30px #0009,inset 0 0 24px #d5e0dc88}
+.mirror:after{content:"";position:absolute;inset:12px;border:1px solid #d2c39b88;border-radius:48% 48% 2px 2px}
+.sink{position:absolute;right:8%;bottom:17%;width:clamp(180px,28vw,330px);height:100px;border-radius:10px 10px 45% 45%;background:linear-gradient(#d6ded9,#87999a 35%,#4d6268 100%);box-shadow:0 15px 25px #0008,inset 0 8px 10px #fff8}
+.sink:before{content:"";position:absolute;top:-28px;left:40%;width:50px;height:35px;border:8px solid #9eaaa5;border-bottom:0;border-radius:30px 30px 0 0}
+.sink:after{content:"";position:absolute;top:12px;left:48%;width:14px;height:9px;border-radius:50%;background:#33454a}
+.stall{position:absolute;left:4%;bottom:14%;width:clamp(110px,18vw,210px);height:53%;border:8px solid #26363a;background:linear-gradient(90deg,#53696e,#8da0a0 50%,#43585d);box-shadow:12px 15px 25px #0008}
+.stall:before{content:"";position:absolute;top:0;bottom:0;right:12px;width:6px;background:#c5b58e}
+.stall:after{content:"";position:absolute;top:52%;right:25px;width:11px;height:11px;border-radius:50%;background:#c8b47e;box-shadow:0 0 8px #f0d8a0}
+.lamp{position:absolute;top:0;left:50%;width:120px;height:18px;background:#d4e0d5;box-shadow:0 0 40px 18px #d4e0d566;opacity:.5}
+.brand{position:absolute;top:20px;left:50%;transform:translateX(-50%);text-align:center;z-index:4;text-shadow:0 2px 7px #000}
+.brand h1{font-size:clamp(25px,4vw,40px);font-weight:500;margin:0;color:#eee9d9;letter-spacing:.04em}
+.brand p{margin:3px 0;color:#c8d0c9;font-size:14px}
+.ghost{position:absolute;z-index:3;left:50%;top:43%;width:210px;height:300px;transform:translate(-50%,-50%);filter:drop-shadow(0 12px 25px #00141c88);animation:drift 5.5s ease-in-out infinite;transition:opacity .3s}
+.ghost .hair{position:absolute;left:26px;top:0;width:158px;height:115px;border-radius:55% 55% 28% 28%;background:linear-gradient(100deg,#332b2a,#78615b 42%,#292526);box-shadow:inset 0 -15px 18px #171c24}
+.ghost .face{position:absolute;left:39px;top:36px;width:132px;height:125px;border-radius:48% 48% 45% 45%;background:linear-gradient(120deg,#e5e6df,#aebfc1 75%);box-shadow:inset -10px -8px 18px #7f9a9e66}
+.ghost .glasses{position:absolute;left:53px;top:73px;width:105px;height:34px;border-top:4px solid #53666c;display:flex;gap:7px}
+.ghost .glasses:before,.ghost .glasses:after{content:"";width:43px;height:29px;border:3px solid #53666c;border-radius:50%;background:#c9d6d5aa}
+.ghost .eyes{position:absolute;left:77px;top:86px;width:58px;display:flex;justify-content:space-between}
+.ghost .eyes i{width:5px;height:8px;background:#26343b;border-radius:50%}
+.ghost .mouth{position:absolute;left:96px;top:125px;width:22px;height:12px;border-bottom:3px solid #637b80;border-radius:50%}
+.ghost .body{position:absolute;left:25px;top:147px;width:160px;height:148px;border-radius:42% 42% 10% 10%;background:linear-gradient(110deg,#e5ece7dd,#aabec1dd 65%,#7c969cbb);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);filter:blur(.4px)}
+.ghost .body:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 12px,#fff2 13px 14px)}
+@keyframes drift{0%,100%{transform:translate(-50%,-50%) rotate(-2deg)}50%{transform:translate(calc(-50% + 20px),calc(-50% - 19px)) rotate(2deg)}}
+.ghost.speaking{animation:talk .28s ease-in-out infinite alternate,drift 5.5s ease-in-out infinite}
+@keyframes talk{from{filter:drop-shadow(0 12px 25px #00141c88)}to{filter:drop-shadow(0 12px 34px #b8e7efaa)}}
+.chat{position:absolute;z-index:5;left:50%;bottom:22px;transform:translateX(-50%);width:min(760px,calc(100% - 28px));background:#14242bdc;border:1px solid #b5c4bd66;box-shadow:0 12px 40px #0009;backdrop-filter:blur(12px);padding:15px;border-radius:8px}
+.log{height:clamp(90px,17vh,150px);overflow:auto;padding:0 7px 8px;scrollbar-color:#71888a transparent}
+.msg{margin:0 0 9px;line-height:1.55;font-size:18px;white-space:pre-wrap}
+.msg .who{color:#d4bd88;font-size:14px;margin-left:7px}
+.composer{display:flex;gap:10px;align-items:stretch}
+textarea{flex:1;resize:none;min-height:48px;max-height:100px;background:#e6e7df;color:#18252a;border:1px solid #9ca9a3;border-radius:4px;padding:12px;font:17px "Frank Ruhl Libre",serif;outline:none}
+button{border:1px solid #c3b184;background:#b7a276;color:#1b2528;padding:0 18px;border-radius:4px;font:17px "Frank Ruhl Libre",serif;cursor:pointer}
+button:hover{background:#d2c298}
+button:disabled{opacity:.5;cursor:wait}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;color:#bdc8c3;font-size:13px}
+.tools button{background:transparent;color:#d7d9cf;border-color:#81918d;padding:5px 10px;font-size:14px}
+#settings{position:fixed;inset:0;z-index:20;background:#071116dd;display:none;place-items:center;padding:18px}
+.panel{width:min(440px,100%);background:#e7e4d9;color:#1c292e;padding:24px;border:5px ridge #9b8a66;box-shadow:0 20px 60px #000}
+.panel h2{margin:0 0 8px;font-size:27px}.panel p{line-height:1.6}
+.panel input{width:100%;padding:12px;direction:ltr;font:15px Arial}
+.panel button{margin:14px 7px 0 0;padding:8px 14px}
+a{color:#665334}
+.toast{position:absolute;top:17%;left:50%;transform:translateX(-50%);color:#d7e5df;background:#15272ddd;padding:8px 15px;border:1px solid #94aaa0;border-radius:20px;opacity:0;transition:opacity .3s;z-index:8;pointer-events:none}
+.toast.show{opacity:1}
+@media(max-width:600px){.window{left:3%;top:10%}.mirror{right:3%;top:12%}.ghost{top:39%;transform:translate(-50%,-50%) scale(.82)}.sink{right:-2%;bottom:23%;transform:scale(.8);transform-origin:right bottom}.stall{left:-3%;bottom:20%;transform:scale(.8);transform-origin:left bottom}.brand{top:12px}.chat{bottom:8px;padding:10px}.log{height:105px}.tools{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="room">
+ <div class="lamp"></div><div class="window"></div><div class="mirror"></div><div class="stall"></div><div class="sink"></div><div class="floor"></div>
+ <header class="brand"><h1>מירטל המייללת</h1><p>חדר השירותים — נא לא להפריע לרוחות</p></header>
+ <div class="ghost" id="ghost" aria-label="מירטל מרחפת">
+  <div class="hair"></div><div class="face"></div><div class="glasses"></div><div class="eyes"><i></i><i></i></div><div class="mouth"></div><div class="body"></div>
+ </div>
+ <div class="toast" id="toast">מירטל מסתובבת אליך...</div>
+ <section class="chat">
+  <div class="log" id="log" aria-live="polite"><p class="msg"><span class="who">מירטל:</span> אוי... עוד מישהו בא לבקר אותי? בדרך כלל הם רק נכנסים, שוטפים ידיים והולכים!</p></div>
+  <div class="composer"><textarea id="message" rows="1" placeholder="כתוב משהו למירטל..." aria-label="הודעה למירטל"></textarea><button id="send">שליחה</button></div>
+  <div class="tools"><span id="status">היא מרחפת ומקשיבה...</span><span><button id="voice">🔊 קול: פעיל</button> <button id="settingsBtn">הגדרות Gemini</button></span></div>
+ </section>
+</div>
+<div id="settings"><div class="panel"><h2>הגדרות הקשר עם מירטל</h2><p>הדבק מפתח Gemini כדי שמירטל תוכל לנהל איתך שיחה מאולתרת. המפתח נשמר בדפדפן בלבד.</p><label for="apiKey">מפתח Gemini API</label><input id="apiKey" type="password" autocomplete="off" placeholder="AIza..."><p><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">יצירת מפתח ב־Google AI Studio</a></p><button id="saveKey">שמירת מפתח</button><button id="closeSettings">סגירה</button></div></div>
+<script>
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const KEY="riddle_gemini_key";
+let key=localStorage.getItem(KEY)||"",voiceOn=true,busy=false;
+const log=$("log"),input=$("message"),send=$("send"),ghost=$("ghost"),status=$("status");
+function addMessage(who,text){const p=document.createElement("p");p.className="msg";const b=document.createElement("span");b.className="who";b.textContent=who+": ";p.append(b,document.createTextNode(text));log.appendChild(p);log.scrollTop=log.scrollHeight;return p}
+function speak(text){if(!voiceOn||!("speechSynthesis"in window))return; speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="he-IL";u.rate=.91;u.pitch=1.12;const voices=speechSynthesis.getVoices();const he=voices.find(v=>v.lang.toLowerCase().startsWith("he"));if(he)u.voice=he;u.onstart=()=>ghost.classList.add("speaking");u.onend=()=>ghost.classList.remove("speaking");u.onerror=()=>ghost.classList.remove("speaking");speechSynthesis.speak(u)}
+async function replyTo(text){
+ if(!key){$("settings").style.display="grid";status.textContent="צריך להוסיף מפתח Gemini כדי להתחיל";return}
+ busy=true;send.disabled=true;status.textContent="מירטל חושבת...";$("toast").classList.add("show");
+ try{
+  const prompt="את מירטל המייללת, רוח הרפאים שמתגוררת בשירותי הבנות בטירה עתיקה של בית ספר לקוסמים. דברי בעברית, בגוף ראשון, באופי דרמטי, נעלב, רגשני, קצת רכילאי ומצחיק, עם נטייה להתלונן שאף אחד לא מבקר אותך. את לא עוזרת וירטואלית אלא מירטל עצמה. אל תצייני שאת מודל או בינה מלאכותית. תשובות טבעיות וקצרות יחסית, בדרך כלל 1-4 משפטים. הגיבי ישירות למה שהמשתמש כתב. אל תשתמשי בתיאורי פעולה בסוגריים.";
+  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system_instruction:{parts:[{text:prompt}]},contents:[{role:"user",parts:[{text}]}],generationConfig:{temperature:0.95,maxOutputTokens:220}})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error?.message||"שגיאה בחיבור ל־Gemini");
+  const answer=data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim();
+  if(!answer)throw new Error("מירטל לא ענתה הפעם. נסה שוב.");
+  addMessage("מירטל",answer);speak(answer);status.textContent="מירטל מרחפת ומקשיבה...";
+ }catch(err){addMessage("הודעת רוח", "אוי לא! משהו השתבש: "+err.message);status.textContent="בדוק את מפתח Gemini ואת החיבור לאינטרנט"}
+ finally{busy=false;send.disabled=false;$("toast").classList.remove("show");input.focus()}
+}
+function submit(){const text=input.value.trim();if(!text||busy)return;addMessage("אתה",text);input.value="";replyTo(text)}
+send.addEventListener("click",submit);
+input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
+$("settingsBtn").onclick=()=>{$("apiKey").value=key;$("settings").style.display="grid"};
+$("closeSettings").onclick=()=>$("settings").style.display="none";
+$("saveKey").onclick=()=>{key=$("apiKey").value.trim();if(key)localStorage.setItem(KEY,key);else localStorage.removeItem(KEY);$("settings").style.display="none";status.textContent=key?"מפתח Gemini נשמר בדפדפן":"לא הוגדר מפתח"};
+$("voice").onclick=()=>{voiceOn=!voiceOn;$("voice").textContent=voiceOn?"🔊 קול: פעיל":"🔇 קול: כבוי";if(!voiceOn&&"speechSynthesis"in window){speechSynthesis.cancel();ghost.classList.remove("speaking")}};
+if(!key){status.textContent="הוסף מפתח Gemini כדי שמירטל תענה";setTimeout(()=>$("settings").style.display="grid",900)}
+if(!("speechSynthesis"in window)){$("voice").textContent="קול לא נתמך";$("voice").disabled=true;voiceOn=false}
+})();
+</script>
+</body>
+</html>
