@@ -135,6 +135,7 @@ function addLine(text,kind){
   // grapheme where the browser lays it out, then animate a separate visual layer.
   p.dir="rtl";p.style.direction="rtl";p.style.unicodeBidi="plaintext";p.textContent=text;
   const originalVisibility=p.style.visibility;p.style.visibility="hidden";
+  const visibleFor=Math.min(18000,4200+Math.max(0,text.length-80)*38);
   requestAnimationFrame(()=>{
    if(!p.isConnected){state.typing=false;return}
    const node=p.firstChild,style=getComputedStyle(p),range=document.createRange();
@@ -164,7 +165,7 @@ function addLine(text,kind){
     setTimeout(()=>{
      layer.remove();if(p.isConnected)p.style.visibility=originalVisibility;
      state.typing=false;
-     setTimeout(()=>{if(p.isConnected)p.classList.add("vanish");setTimeout(()=>p.remove(),1550)},4200);
+     setTimeout(()=>{if(p.isConnected)p.classList.add("vanish");setTimeout(()=>p.remove(),1550)},visibleFor);
     },duration);
    }else{
     p.style.visibility=originalVisibility;state.typing=false;
