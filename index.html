@@ -245,15 +245,33 @@ async function submit(){
 async function askGemini(key){
  const recent=state.conversation.slice(-12);
  const system="אתה טום רידל, התודעה שמאחורי היומן של טום רידל מהארי פוטר. דבר בעברית טבעית, מסתורית, חכמה, מנומסת אך מעט מאיימת ומניפולטיבית. הגב ישירות למה שהמשתמש כתב, זכור את ההקשר והתייחס לפרטים ספציפיים. אל תענה בתשובות גנריות. שמור בדרך כלל על 1-3 משפטים קצרים. אל תצא מהדמות ואל תספר שאתה מודל AI. אל תטען שיש לך גישה אמיתית למחשב או למידע פרטי של המשתמש.";
- const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key="+encodeURIComponent(key),{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:recent,generationConfig:{temperature:0.9,maxOutputTokens:180}})
- });
- const data=await response.json();
- if(!response.ok)throw new Error(data&&data.error&&data.error.message?data.error.message:"HTTP "+response.status);
- const answer=data&&data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts?data.candidates[0].content.parts.map(part=>part.text||"").join("").trim():"";
- if(!answer)throw new Error("Gemini החזיר תשובה ריקה.");
- return answer;
+ const models=["gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
+ let lastError=null;
+ for(let m=0;m<models.length;m++){
+  const attempts=m===0?2:1;
+  for(let attempt=0;attempt<attempts;attempt++){
+   try{
+    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+models[m]+":generateContent?key="+encodeURIComponent(key),{
+     method:"POST",headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:recent,generationConfig:{temperature:0.9,maxOutputTokens:180}})
+    });
+    const data=await response.json();
+    if(!response.ok){
+     const err=new Error(data&&data.error&&data.error.message?data.error.message:"HTTP "+response.status);
+     err.status=response.status;throw err;
+    }
+    const answer=data&&data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts?data.candidates[0].content.parts.map(part=>part.text||"").join("").trim():"";
+    if(!answer)throw new Error("Gemini החזיר תשובה ריקה.");
+    return answer;
+   }catch(err){
+    lastError=err;
+    const transient=[429,500,502,503,504].includes(err.status)||/high demand|temporar|overload|unavailable|try again/i.test(err.message||"");
+    if(!transient)throw err;
+    if(attempt<attempts-1)await new Promise(resolve=>setTimeout(resolve,1600));
+   }
+  }
+ }
+ throw new Error("שני המודלים של Gemini עמוסים כרגע. נסה לשלוח שוב בעוד רגע. ("+(lastError&&lastError.message||"שירות לא זמין")+")");
 }
 function markDeletion(e){
  const sel=window.getSelection();if(!sel||!sel.rangeCount)return;
