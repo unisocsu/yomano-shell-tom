@@ -199,21 +199,32 @@ function submit(){
 function markDeletion(e){
  if(!["deleteContentBackward","deleteContentForward","deleteByCut"].includes(e.inputType))return;
  const sel=window.getSelection();if(!sel||!sel.rangeCount)return;
- const current=sel.getRangeAt(0);
- let range=current.cloneRange();
+ let range=sel.getRangeAt(0).cloneRange();
  if(range.collapsed){
-  const prefix=document.createRange();prefix.selectNodeContents(draft);
-  try{prefix.setEnd(current.startContainer,current.startOffset)}catch{return}
-  const caretIndex=prefix.toString().length;
-  const walker=document.createTreeWalker(draft,NodeFilter.SHOW_TEXT);
-  const nodes=[];let node,total=0;
-  while((node=walker.nextNode())){nodes.push({node,start:total,end:total+node.length});total+=node.length}
-  const target=e.inputType==="deleteContentBackward"?caretIndex-1:caretIndex;
-  if(target<0||target>=total){e.preventDefault();return}
-  const hit=nodes.find(item=>target>=item.start&&target<item.end);
-  if(!hit){e.preventDefault();return}
-  const offset=target-hit.start;
-  range=document.createRange();range.setStart(hit.node,offset);range.setEnd(hit.node,offset+1);
+  const backward=e.inputType==="deleteContentBackward";
+  const walker=document.createTreeWalker(draft,NodeFilter.SHOW_TEXT,{
+   acceptNode(node){
+    return node.parentElement&&node.parentElement.closest("del")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT;
+   }
+  });
+  const candidates=[];let node;
+  while((node=walker.nextNode())){
+   for(let i=0;i<node.length;i++){
+    const point=document.createRange();
+    point.setStart(node,i);point.setEnd(node,i+1);
+    candidates.push({node,start:i,end:i+1,point});
+   }
+  }
+  let target=null;
+  for(const item of candidates){
+   const startCmp=range.comparePoint(item.node,item.start);
+   const endCmp=range.comparePoint(item.node,item.end);
+   if(backward){
+    if(endCmp<=0)target=item;
+   }else if(startCmp>=0){target=item;break}
+  }
+  if(!target){e.preventDefault();return}
+  range=target.point;
  }
  const deletedText=range.toString();
  if(!deletedText){e.preventDefault();return}
@@ -221,7 +232,11 @@ function markDeletion(e){
  const deleted=range.extractContents();
  const mark=document.createElement("del");mark.appendChild(deleted);
  range.insertNode(mark);
- const after=document.createRange();after.setStartAfter(mark);after.collapse(true);
+ // Place the caret in a fresh text node outside the deletion mark,
+ // so any newly typed letters can never inherit the <del> formatting.
+ const tail=document.createTextNode("");
+ mark.parentNode.insertBefore(tail,mark.nextSibling);
+ const after=document.createRange();after.setStart(tail,0);after.collapse(true);
  sel.removeAllRanges();sel.addRange(after);
  state.deleted.push(deletedText);
 }
