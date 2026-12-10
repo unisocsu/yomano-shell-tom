@@ -74,12 +74,21 @@ button:hover{color:#211d18;border-color:#211d18}
 #inkCursor.pressed .ink-ring{opacity:1;transform:scale(1.3)}
 @media(hover:none){#inkCursor{display:none}.desk{cursor:auto}}
 @media(max-width:520px){body{padding:0}.desk{min-height:100vh;padding-top:42px}.entry,textarea{font-size:19px}.controls{margin-top:22px}}
+
+#pageNumber{display:inline-block;margin-right:9px;font-size:12px;color:#9b8a70;letter-spacing:.08em}
+.page-flip{position:absolute;inset:0;z-index:9;pointer-events:none;transform-origin:left center;background:linear-gradient(90deg,#e4d5b2 0%,#f2e7cb 72%,#b6a17d 100%);box-shadow:inset -18px 0 28px #4d39252b;animation:pageTurn .95s cubic-bezier(.55,.05,.3,1) forwards;backface-visibility:hidden}
+.page-flip:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent 37px,#7e9ab01c 38px,#7e9ab01c 39px);background-position:0 20px;opacity:.9}
+@keyframes pageTurn{0%{transform:perspective(1200px) rotateY(0);filter:brightness(1)}45%{filter:brightness(.83)}100%{transform:perspective(1200px) rotateY(-105deg);filter:brightness(1)}}
+.tom-correction{display:inline-block;color:#7b3028;opacity:0;animation:inkCorrection .9s ease forwards;animation-delay:.55s;text-decoration:underline;text-decoration-color:#a65a45;text-decoration-thickness:1px;text-underline-offset:4px}
+.tom-retract{color:#8a4437;text-decoration:line-through;text-decoration-thickness:2px;opacity:.7}
+@keyframes inkCorrection{from{opacity:0;filter:blur(2px)}to{opacity:1;filter:blur(0)}}
+
 </style>
 </head>
 <body>
 <div class="desk">
 <div id="ghost" aria-hidden="true"></div>
-<header><h1>היומן של טום רידל</h1><div class="subtitle">דפים שמקשיבים. לפעמים קצת יותר מדי.</div></header>
+<header><h1>היומן של טום רידל</h1><div class="subtitle">דפים שמקשיבים. לפעמים קצת יותר מדי. <span id="pageNumber">דף 1</span></div></header>
 <main>
 <section id="entries" aria-live="polite"></section>
 <div class="composer">
@@ -122,8 +131,9 @@ button:hover{color:#211d18;border-color:#211d18}
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-const state={count:0,stage:0,history:[],deleted:[],lastInput:"",lastDraft:"",lastReply:"",hijackUntil:0,warningShown:false,typing:false,pendingChar:"",traceTimers:[],conversation:[]};
+const state={count:0,stage:0,history:[],deleted:[],lastInput:"",lastDraft:"",lastReply:"",hijackUntil:0,warningShown:false,typing:false,pendingChar:"",traceTimers:[],conversation:[],page:Number(localStorage.getItem("riddle_page_count")||1)};
 const entries=$("entries"),writer=$("writer"),ghost=$("ghost"),draft=$("draft"),desk=document.querySelector(".desk"),inkCursor=$("inkCursor");
+$("pageNumber").textContent="דף "+state.page;
 const saved=(()=>{try{return JSON.parse(localStorage.getItem("riddle_journal")||"null")}catch{return null}})();
 const words=s=>s.trim().split(/\s+/).filter(Boolean);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -176,6 +186,30 @@ function addLine(text,kind){
   p.textContent=text;state.typing=false;
   setTimeout(()=>{if(p.isConnected)p.classList.add("vanish");setTimeout(()=>p.remove(),1550)},4200);
  }
+}
+function turnPage(){
+ state.page++;
+ try{localStorage.setItem("riddle_page_count",String(state.page))}catch{}
+ $("pageNumber").textContent="דף "+state.page;
+ const sheet=document.createElement("div");sheet.className="page-flip";desk.appendChild(sheet);
+ setTimeout(()=>sheet.remove(),1000);
+}
+function displayTomAnswer(answer){
+ const match=answer.match(/\\[\\[SELF_CORRECT:([^|\\]]+)\\|([^\\]]+)\\]\\]/);
+ if(!match){addLine(answer,"reply");return answer}
+ const before=answer.slice(0,match.index),oldText=match[1].trim(),newText=match[2].trim(),after=answer.slice(match.index+match[0].length);
+ const p=document.createElement("p");p.className="entry reply";p.dir="rtl";p.style.direction="rtl";p.style.unicodeBidi="plaintext";
+ if(before)p.appendChild(document.createTextNode(before));
+ const old=document.createElement("del");old.className="tom-retract";old.textContent=oldText;p.appendChild(old);
+ p.appendChild(document.createTextNode(" "));
+ const corrected=document.createElement("span");corrected.className="tom-correction";corrected.textContent=newText;p.appendChild(corrected);
+ if(after)p.appendChild(document.createTextNode(after));
+ entries.appendChild(p);
+ const clean=(before+oldText+" "+newText+after).replace(/\\s+/g," ").trim();
+ const visibleFor=Math.min(18000,4200+Math.max(0,clean.length-80)*38);
+ setTimeout(()=>{if(p.isConnected)p.classList.add("vanish");setTimeout(()=>p.remove(),1550)},visibleFor);
+ state.typing=false;
+ return clean;
 }
 function scatterElement(element){
  const text=element.textContent||"";element.textContent="";element.style.direction="rtl";element.style.unicodeBidi="plaintext";
@@ -262,8 +296,9 @@ async function submit(){
   setTimeout(async()=>{
    try{
     const answer=await askGemini(key);
-    state.conversation.push({role:"model",parts:[{text:answer}]});
-    addLine(answer,"reply");
+    if(state.count%4===0)turnPage();
+    const cleanAnswer=displayTomAnswer(answer);
+    state.conversation.push({role:"model",parts:[{text:cleanAnswer}]});
    }catch(err){
     state.conversation.pop();
     addLine("הדיו נעצר לרגע. "+(err.message||"לא הצלחתי לקבל תשובה מ־Gemini.")+" (אפשר לבדוק את המפתח בהגדרות.)","reply");
@@ -271,13 +306,13 @@ async function submit(){
    }
   },850);
  }else{
-  setTimeout(()=>addLine(replyFor(text),"reply"),850);
+  setTimeout(()=>{if(state.count%4===0)turnPage();addLine(replyFor(text),"reply")},850);
  }
  if(state.count===8&&!state.warningShown){state.warningShown=true;setTimeout(showWarning,1900)}
 }
 async function askGemini(key){
  const recent=state.conversation.slice(-12);
- const system="אתה טום רידל, התודעה שמאחורי היומן של טום רידל מהארי פוטר. דבר בעברית טבעית, מסתורית, חכמה, מנומסת אך מעט מאיימת ומניפולטיבית. הגב ישירות למה שהמשתמש כתב, זכור את ההקשר והתייחס לפרטים ספציפיים. אל תענה בתשובות גנריות. שמור בדרך כלל על 1-3 משפטים קצרים. אל תצא מהדמות ואל תספר שאתה מודל AI. אל תטען שיש לך גישה אמיתית למחשב או למידע פרטי של המשתמש.";
+ const system="אתה טום רידל, התודעה שמאחורי היומן של טום רידל מהארי פוטר. דבר בעברית טבעית, מסתורית, חכמה, מנומסת אך מעט מאיימת ומניפולטיבית. הגב ישירות למה שהמשתמש כתב, זכור את ההקשר והתייחס לפרטים ספציפיים. אל תענה בתשובות גנריות. שמור בדרך כלל על 1-3 משפטים קצרים. אל תצא מהדמות ואל תספר שאתה מודל AI. אל תטען שיש לך גישה אמיתית למחשב או למידע פרטי של המשתמש. לפעמים, כאשר זה מתאים באופן טבעי לדרמה ולדמות, התחל לכתוב משפט ואז התחרט ותקן את עצמך. במקרה כזה חובה להשתמש בדיוק בתחביר [[SELF_CORRECT:הניסוח שממנו אתה חוזר|הניסוח המתוקן]] בתוך התשובה. הניסוח הראשון צריך להיות קצר, והניסוח המתוקן צריך להשתלב במשפט. אל תשתמש בזה בכל תשובה — רק לעיתים רחוקות, בערך פעם בכמה תגובות. בשאר הזמן ענה כרגיל.";
  const models=["gemini-3.5-flash-lite","gemini-3.1-flash-lite"];
  let lastError=null;
  for(let m=0;m<models.length;m++){
