@@ -53,7 +53,9 @@ button:hover{color:#211d18;border-color:#211d18}
 @keyframes blot{from{opacity:0;transform:scale(.15)}to{opacity:1;transform:scale(1.5)}}
 .sunk{animation:sink 1.3s ease forwards}
 .scatter-letter{display:inline-block;white-space:pre;animation:scatterOut 2.7s cubic-bezier(.12,.72,.18,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
-.assemble-letter{display:inline-block;direction:inherit;unicode-bidi:normal;white-space:pre;opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);animation:assembleIn 1.15s cubic-bezier(.18,.82,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
+.glyph-flight-layer{position:fixed;inset:0;z-index:25;pointer-events:none;overflow:visible}
+.glyph-flight{position:fixed;display:flex;align-items:center;justify-content:center;white-space:pre;direction:inherit;unicode-bidi:normal;opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.72);animation:glyphGather 1.15s cubic-bezier(.18,.82,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
+@keyframes glyphGather{0%{opacity:0;filter:blur(3px)}60%{opacity:1}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:blur(0)}}
 @keyframes scatterOut{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}18%{opacity:1}78%{opacity:.95}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.65);opacity:0}}
 @keyframes assembleIn{0%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);filter:blur(3px)}65%{opacity:1}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:blur(0)}}
 .vanish{animation:fadeInk 2.15s ease-in forwards;transform-origin:center}
@@ -129,16 +131,46 @@ function addLine(text,kind){
  const p=document.createElement("p");p.className="entry "+kind;entries.appendChild(p);
  state.typing=true;
  if(kind==="reply"){
-  p.dir="auto";p.style.unicodeBidi="plaintext";
-  [...text].forEach((ch,i)=>{
-   const span=document.createElement("span");span.className="assemble-letter";span.textContent=ch;
-   span.style.setProperty("--sx",(Math.random()*440-220).toFixed(0)+"px");
-   span.style.setProperty("--sy",(Math.random()*300-150).toFixed(0)+"px");
-   span.style.setProperty("--turn",(Math.random()*150-75).toFixed(0)+"deg");
-   span.style.setProperty("--delay",Math.min(i*17,520)+"ms");p.appendChild(span);
+  // Keep the actual sentence as one continuous RTL text node. Measure each
+  // grapheme where the browser lays it out, then animate a separate visual layer.
+  p.dir="rtl";p.style.direction="rtl";p.style.unicodeBidi="plaintext";p.textContent=text;
+  const originalVisibility=p.style.visibility;p.style.visibility="hidden";
+  requestAnimationFrame(()=>{
+   if(!p.isConnected){state.typing=false;return}
+   const node=p.firstChild,style=getComputedStyle(p),range=document.createRange();
+   const layer=document.createElement("div");layer.className="glyph-flight-layer";
+   const chars=typeof Intl!=="undefined"&&Intl.Segmenter
+    ?Array.from(new Intl.Segmenter("he",{granularity:"grapheme"}).segment(text),x=>({s:x.segment,i:x.index}))
+    :(()=>{let at=0;return Array.from(text,ch=>{const item={s:ch,i:at};at+=ch.length;return item})})();
+   let count=0;
+   chars.forEach((item,index)=>{
+    range.setStart(node,item.i);range.setEnd(node,item.i+item.s.length);
+    const rect=range.getBoundingClientRect();
+    if(!rect.width&&!rect.height)return;
+    const span=document.createElement("span");span.className="glyph-flight";span.textContent=item.s;
+    span.style.left=rect.left+"px";span.style.top=rect.top+"px";
+    span.style.width=Math.max(rect.width,1)+"px";span.style.height=Math.max(rect.height,1)+"px";
+    span.style.font=style.font;span.style.color=style.color;span.style.letterSpacing=style.letterSpacing;
+    span.style.lineHeight=style.lineHeight;span.style.textShadow=style.textShadow;
+    span.style.setProperty("--sx",(Math.random()*520-260).toFixed(0)+"px");
+    span.style.setProperty("--sy",(Math.random()*360-180).toFixed(0)+"px");
+    span.style.setProperty("--turn",(Math.random()*160-80).toFixed(0)+"deg");
+    span.style.setProperty("--delay",Math.min(index*13,520)+"ms");
+    layer.appendChild(span);count++;
+   });
+   if(count){
+    document.body.appendChild(layer);
+    const duration=1450+Math.min(chars.length*13,520);
+    setTimeout(()=>{
+     layer.remove();if(p.isConnected)p.style.visibility=originalVisibility;
+     state.typing=false;
+     setTimeout(()=>{if(p.isConnected)p.classList.add("vanish");setTimeout(()=>p.remove(),1550)},4200);
+    },duration);
+   }else{
+    p.style.visibility=originalVisibility;state.typing=false;
+    setTimeout(()=>{if(p.isConnected)p.classList.add("vanish");setTimeout(()=>p.remove(),1550)},4200);
+   }
   });
-  const duration=1250+Math.min(text.length*17,520);
-  setTimeout(()=>{state.typing=false;setTimeout(()=>{if(p.isConnected)p.classList.add("vanish");setTimeout(()=>p.remove(),1550)},4200)},duration);
  }else{
   p.textContent=text;state.typing=false;
   setTimeout(()=>{if(p.isConnected)p.classList.add("vanish");setTimeout(()=>p.remove(),1550)},4200);
