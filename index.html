@@ -50,13 +50,12 @@ button:hover{color:#211d18;border-color:#211d18}
 .vanish{animation:fadeInk 1.5s ease forwards}
 @keyframes fadeInk{to{opacity:0;filter:blur(4px);transform:translateY(8px)}}
 @keyframes sink{to{opacity:0;filter:blur(5px);transform:translateY(22px)}}
-#inkCursor{position:fixed;z-index:20;left:0;top:0;width:34px;height:34px;pointer-events:none;opacity:0;transform:translate(-50%,-50%);transition:opacity .12s ease,transform .12s ease;mix-blend-mode:multiply}
-#inkCursor:before{content:"";position:absolute;left:16px;top:5px;width:2px;height:24px;background:#4a3020;box-shadow:0 0 2px #f7edda}
-#inkCursor:after{content:"";position:absolute;left:10px;top:5px;width:14px;height:24px;border-top:2px solid #4a3020;border-bottom:2px solid #4a3020;box-shadow:0 0 2px #f7edda}
+#inkCursor{position:fixed;z-index:20;left:0;top:0;width:66px;height:66px;pointer-events:none;opacity:0;transform-origin:8px 57px;transition:opacity .12s ease,filter .15s ease;mix-blend-mode:multiply;filter:drop-shadow(1px 2px 1px #5a422833)}
+#inkCursor svg{display:block;width:100%;height:100%;overflow:visible}
 #inkCursor.visible{opacity:1}
-#inkCursor.pressed{transform:translate(-50%,-50%) scale(.78)}
-#inkCursor .ink-ring{position:absolute;inset:1px;border:1px solid #805b3b55;border-radius:50%;box-shadow:0 0 0 3px #eee2c455;transition:transform .18s ease,border-color .18s ease}
-#inkCursor.pressed .ink-ring{transform:scale(1.28);border-color:#8b392f99}
+#inkCursor.pressed{transform:rotate(-9deg) scale(.9);filter:drop-shadow(0 2px 2px #8b392f55)}
+#inkCursor .ink-ring{position:absolute;left:0;bottom:0;width:13px;height:13px;border:1px solid #8b392f88;border-radius:50%;opacity:0;transform:scale(.3);transition:transform .18s ease,opacity .18s ease}
+#inkCursor.pressed .ink-ring{opacity:1;transform:scale(1.3)}
 @media(hover:none){#inkCursor{display:none}.desk{cursor:auto}}
 @media(max-width:520px){body{padding:0}.desk{min-height:100vh;padding-top:42px}.entry,textarea{font-size:19px}.controls{margin-top:22px}}
 </style>
@@ -87,7 +86,7 @@ button:hover{color:#211d18;border-color:#211d18}
 </div>
 </div>
 <div id="blot"></div>
-<div id="inkCursor" aria-hidden="true"><span class="ink-ring"></span></div>
+<div id="inkCursor" aria-hidden="true"><svg viewBox="0 0 66 66" xmlns="http://www.w3.org/2000/svg"><path d="M7 58C5 44 10 23 28 10C38 3 51 4 59 6C60 17 55 34 43 45C31 55 17 58 7 58Z" fill="#d8c49a" stroke="#59402b" stroke-width="1.5"/><path d="M8 57C19 43 34 22 57 7" fill="none" stroke="#59402b" stroke-width="1.7" stroke-linecap="round"/><g fill="none" stroke="#806344" stroke-width="1" stroke-linecap="round"><path d="M15 49L12 36M19 44L11 29M23 39L15 23M28 34L20 17M33 29L27 12M38 24L36 9M17 51L29 49M22 45L37 43M27 39L44 36M33 32L50 29M39 25L54 21M45 18L57 14"/></g><path d="M7 58L3 64L11 60L8 56Z" fill="#33271e" stroke="#33271e" stroke-linejoin="round"/><path d="M8 56L11 60" stroke="#eee2c4" stroke-width=".8"/></svg><span class="ink-ring"></span></div>
 <script>
 (()=>{
 "use strict";
@@ -233,7 +232,7 @@ draft.addEventListener("input",()=>{
  }
 });
 draft.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit()}});
-desk.addEventListener("pointermove",e=>{if(!inkCursor)return;if(e.target.closest("button")){inkCursor.classList.remove("visible");return}inkCursor.style.left=e.clientX+"px";inkCursor.style.top=e.clientY+"px";inkCursor.classList.add("visible")});
+desk.addEventListener("pointermove",e=>{if(!inkCursor)return;if(e.target.closest("button")){inkCursor.classList.remove("visible");return}inkCursor.style.left=(e.clientX-7)+"px";inkCursor.style.top=(e.clientY-57)+"px";inkCursor.classList.add("visible")});
 desk.addEventListener("pointerdown",e=>{if(!inkCursor||e.target.closest("button"))return;inkCursor.classList.add("pressed");setTimeout(()=>inkCursor.classList.remove("pressed"),180)});
 desk.addEventListener("pointerleave",()=>inkCursor&&inkCursor.classList.remove("visible"));
 desk.addEventListener("click",e=>{
