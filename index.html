@@ -53,7 +53,7 @@ button:hover{color:#211d18;border-color:#211d18}
 @keyframes blot{from{opacity:0;transform:scale(.15)}to{opacity:1;transform:scale(1.5)}}
 .sunk{animation:sink 1.3s ease forwards}
 .scatter-letter{display:inline-block;white-space:pre;animation:scatterOut 2.7s cubic-bezier(.12,.72,.18,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
-.assemble-letter{display:inline-block;direction:rtl;unicode-bidi:isolate;white-space:pre;opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);animation:assembleIn 1.15s cubic-bezier(.18,.82,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
+.assemble-letter{display:inline-block;direction:inherit;unicode-bidi:normal;white-space:pre;opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);animation:assembleIn 1.15s cubic-bezier(.18,.82,.2,1) forwards;animation-delay:var(--delay,0ms);will-change:transform,opacity}
 @keyframes scatterOut{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}18%{opacity:1}78%{opacity:.95}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.65);opacity:0}}
 @keyframes assembleIn{0%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(var(--turn)) scale(.7);filter:blur(3px)}65%{opacity:1}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1);filter:blur(0)}}
 .vanish{animation:fadeInk 2.15s ease-in forwards;transform-origin:center}
